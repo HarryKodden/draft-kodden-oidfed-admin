@@ -17,7 +17,7 @@ Abstract
    interface for administering an OpenID Federation node.  The interface
    manages the operator-controlled inputs from which a node produces the
    Entity Configurations, Subordinate Statements, Trust Marks, and
-   Federation Entity Keys defined by OpenID Federation 1.0.  It does not
+   Federation Entity Keys defined by OpenID Federation 1.1.  It does not
    replace the public federation protocol.  It is the management plane
    used by operators and control-plane software to configure what that
    protocol publishes.
@@ -121,7 +121,7 @@ Internet-Draft              OIDFed Node Admin                August 2026
      14.2.  Subject Grant Document . . . . . . . . . . . . . . . . .  23
      14.3.  Collection and Item Operations . . . . . . . . . . . . .  23
    15. Errors  . . . . . . . . . . . . . . . . . . . . . . . . . . .  23
-   16. Relationship to OpenID Federation 1.0 . . . . . . . . . . . .  26
+   16. Relationship to OpenID Federation 1.1 . . . . . . . . . . . .  26
    17. Deployment Considerations . . . . . . . . . . . . . . . . . .  27
    18. Security Considerations . . . . . . . . . . . . . . . . . . .  27
      18.1.  Authentication and Authorization . . . . . . . . . . . .  27
@@ -138,16 +138,16 @@ Internet-Draft              OIDFed Node Admin                August 2026
    20. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  31
    21. Normative References  . . . . . . . . . . . . . . . . . . . .  31
    22. Informative References  . . . . . . . . . . . . . . . . . . .  33
-   Complete Message Examples . . . . . . . . . . . . . . . . . . . .  33
-     Register a subordinate  . . . . . . . . . . . . . . . . . . . .  33
+   Complete Message Examples . . . . . . . . . . . . . . . . . . . .  34
+     Register a subordinate  . . . . . . . . . . . . . . . . . . . .  34
      Tighten policy with a merge patch . . . . . . . . . . . . . . .  34
    Operation Catalog . . . . . . . . . . . . . . . . . . . . . . . .  35
-   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  36
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  36
+   Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  37
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  37
 
 1.  Introduction
 
-   OpenID Federation 1.0 [OIDF.Federation] defines how Federation
+   OpenID Federation 1.1 [OIDF.Federation] defines how Federation
    Entities publish signed Entity Statements, build Trust Chains, apply
    metadata policies, and issue Trust Marks.  Those mechanisms are the
    public protocol plane: any relying party on the Internet can fetch
@@ -182,7 +182,7 @@ Internet-Draft              OIDFed Node Admin                August 2026
    control plane to learn a different surface.
 
    This document specifies a single, compact administration protocol
-   that is strictly aligned with OpenID Federation 1.0:
+   that is strictly aligned with OpenID Federation 1.1:
 
    *  The protocol plane remains exactly as defined in
       [OIDF.Federation].  This document never redefines Entity Statement
@@ -650,7 +650,7 @@ Internet-Draft              OIDFed Node Admin                August 2026
    keep pending or revoked objects visible in list results when the
    client passes the corresponding status query.
 
-   OpenID Federation 1.0 does not define a revocation protocol
+   OpenID Federation 1.1 does not define a revocation protocol
    ([OIDF.Federation], Section 11.4).  Status is an administration
    control that causes the node to stop publishing the corresponding
    artifact so that Trust Chains expire or fail to refresh.
@@ -1405,10 +1405,14 @@ Internet-Draft              OIDFed Node Admin                August 2026
    The type URI is formed by appending # and the token to
    urn:ietf:params:oidfed:admin:problem (Section 20).
 
-16.  Relationship to OpenID Federation 1.0
+16.  Relationship to OpenID Federation 1.1
 
    This section is normative regarding consistency and informative
-   regarding existing products.
+   regarding existing products.  OpenID Federation 1.1 [OIDF.Federation]
+   is the protocol-independent split of OpenID Federation 1.0.  It
+   introduces no new federation mechanisms.  OpenID Connect and OAuth
+   metadata types used in examples (openid_provider,
+   openid_relying_party) are defined in [OIDF.Connect].
 
     +====================+==========================+================+
     | Admin resource     | Protocol artifact        | OIDFed section |
@@ -1446,10 +1450,6 @@ Internet-Draft              OIDFed Node Admin                August 2026
    with [Gateway.Admin] expose a large set of nested resources that map
    onto the documents in this specification: entity-configuration
    metadata, authority hints, and published JWKS collapse to Section 12
-   plus Section 11; per-subordinate metadata, policy, constraints, and
-   JWKS collapse to Section 13; trust-mark types, issuance specs, and
-   subjects collapse to Section 14.  Control-plane products such as
-   [SURF.OIDFed] and [Gateway.Admin] sit above this API.
 
 
 
@@ -1457,6 +1457,11 @@ Kodden                    Expires 2 March 2027                 [Page 26]
 
 Internet-Draft              OIDFed Node Admin                August 2026
 
+
+   plus Section 11; per-subordinate metadata, policy, constraints, and
+   JWKS collapse to Section 13; trust-mark types, issuance specs, and
+   subjects collapse to Section 14.  Control-plane products such as
+   [SURF.OIDFed] and [Gateway.Admin] sit above this API.
 
 17.  Deployment Considerations
 
@@ -1501,11 +1506,6 @@ Internet-Draft              OIDFed Node Admin                August 2026
    clients MUST NOT be given long-lived node-admin credentials.  Servers
    that offer CORS for a first-party UI MUST enumerate explicit origins
    and MUST NOT use *.
-
-
-
-
-
 
 
 
@@ -1590,7 +1590,7 @@ Internet-Draft              OIDFed Node Admin                August 2026
 
 18.9.  Residual Trust After Revoke
 
-   OpenID Federation 1.0 does not define a revocation protocol
+   OpenID Federation 1.1 does not define a revocation protocol
    ([OIDF.Federation], Section 11.4).  Setting status to suspended or
    revoked, or deleting a subordinate or Trust Mark grant, only stops
    this node from publishing the corresponding artifact.  Relying
@@ -1709,10 +1709,10 @@ Internet-Draft              OIDFed Node Admin                August 2026
 21.  Normative References
 
    [OIDF.Federation]
-              Hedberg, R., Ed., Jones, M.B., Solberg, A.Å., Bradley, J.,
-              De Marco, G., and V. Dzhuvinov, "OpenID Federation 1.0",
-              OpenID Foundation Final, 17 February 2026,
-              <https://openid.net/specs/openid-federation-1_0.html>.
+              Hedberg, R., Jones, M.B., Ed., De Marco, G., Solberg,
+              A.Å., Bradley, J., and V. Dzhuvinov, "OpenID Federation
+              1.1", OpenID Foundation Final, 5 May 2026,
+              <https://openid.net/specs/openid-federation-1_1.html>.
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -1814,6 +1814,13 @@ Internet-Draft              OIDFed Node Admin                August 2026
               <https://gitlab.software.geant.org/TI_Incubator/
               federation-admin-api>.
 
+   [OIDF.Connect]
+              Hedberg, R., Jones, M.B., Ed., De Marco, G., Solberg,
+              A.Å., Bradley, J., and V. Dzhuvinov, "OpenID Federation
+              for OpenID Connect 1.1", OpenID Foundation Final, 5 May
+              2026, <https://openid.net/specs/openid-federation-connect-
+              1_1.html>.
+
    [RFC6973]  Cooper, A., Tschofenig, H., Aboba, B., Peterson, J.,
               Morris, J., Hansen, M., and R. Smith, "Privacy
               Considerations for Internet Protocols", RFC 6973,
@@ -1833,13 +1840,6 @@ Internet-Draft              OIDFed Node Admin                August 2026
               SURF, "SURF OpenID Federation", 2025,
               <https://github.com/SURF-OpenID-Federation>.
 
-Complete Message Examples
-
-   This appendix shows a Trust Anchor admitting an OpenID Provider and
-   issuing a Trust Mark.  Host names and keys are illustrative.
-
-Register a subordinate
-
 
 
 
@@ -1849,6 +1849,13 @@ Kodden                    Expires 2 March 2027                 [Page 33]
 
 Internet-Draft              OIDFed Node Admin                August 2026
 
+
+Complete Message Examples
+
+   This appendix shows a Trust Anchor admitting an OpenID Provider and
+   issuing a Trust Mark.  Host names and keys are illustrative.
+
+Register a subordinate
 
    POST /admin/v1/subordinates HTTP/1.1
    Host: ta.example.org
@@ -1882,6 +1889,23 @@ Internet-Draft              OIDFed Node Admin                August 2026
 
 Tighten policy with a merge patch
 
+
+
+
+
+
+
+
+
+
+
+
+
+Kodden                    Expires 2 March 2027                 [Page 34]
+
+Internet-Draft              OIDFed Node Admin                August 2026
+
+
    PATCH /admin/v1/subordinates/https%3A%2F%2Fop.example.org HTTP/1.1
    Host: ta.example.org
    Authorization: Bearer 6f3c...
@@ -1897,14 +1921,6 @@ Tighten policy with a merge patch
        }
      }
    }
-
-
-
-
-Kodden                    Expires 2 March 2027                 [Page 34]
-
-Internet-Draft              OIDFed Node Admin                August 2026
-
 
 Operation Catalog
 
@@ -1938,6 +1954,14 @@ Operation Catalog
    |GET   | /configuration/statement      | configuration.statement   |
    +------+-------------------------------+---------------------------+
    |GET   | /subordinates                 | subordinates.list         |
+
+
+
+Kodden                    Expires 2 March 2027                 [Page 35]
+
+Internet-Draft              OIDFed Node Admin                August 2026
+
+
    +------+-------------------------------+---------------------------+
    |POST  | /subordinates                 | subordinates.create       |
    +------+-------------------------------+---------------------------+
@@ -1954,14 +1978,6 @@ Operation Catalog
    +------+-------------------------------+---------------------------+
    |GET   | /subordinates/{entity_id}/    | subordinates.statement    |
    |      | statement                     |                           |
-
-
-
-Kodden                    Expires 2 March 2027                 [Page 35]
-
-Internet-Draft              OIDFed Node Admin                August 2026
-
-
    +------+-------------------------------+---------------------------+
    |GET   | /trust-marks                  | trust_marks.list          |
    +------+-------------------------------+---------------------------+
@@ -1990,13 +2006,25 @@ Internet-Draft              OIDFed Node Admin                August 2026
 
                    Table 4: Complete operation catalog
 
+
+
+
+
+
+
+
+Kodden                    Expires 2 March 2027                 [Page 36]
+
+Internet-Draft              OIDFed Node Admin                August 2026
+
+
 Acknowledgements
 
    This document draws operational experience from the Sphereon OpenID
    Federation Admin Server, the GÉANT Trust and Identity Incubator
    Federation Admin API, the Federation Gateway project, and the SURF
    OpenID Federation control plane and node implementations.  The data
-   model is that of OpenID Federation 1.0; any elegance in this API
+   model is that of OpenID Federation 1.1; any elegance in this API
    comes from not inventing another one.
 
 Author's Address
@@ -2013,4 +2041,32 @@ Author's Address
 
 
 
-Kodden                    Expires 2 March 2027                 [Page 36]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Kodden                    Expires 2 March 2027                 [Page 37]

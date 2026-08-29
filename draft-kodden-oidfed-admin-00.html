@@ -13,7 +13,7 @@
         interface manages the operator-controlled inputs from which a
         node produces the Entity Configurations, Subordinate Statements,
         Trust Marks, and Federation Entity Keys defined by OpenID
-        Federation 1.0. It does not replace the public federation
+        Federation 1.1. It does not replace the public federation
         protocol. It is the management plane used by operators and
         control-plane software to configure what that protocol publishes.
        
@@ -34,7 +34,7 @@
 <meta content="draft-kodden-oidfed-admin-00" name="ietf.draft">
 <!-- Generator version information:
   xml2rfc 3.34.0
-    Python 3.14.6
+    Python 3.11.2
     ConfigArgParse 1.7.5
     google-i18n-address 3.1.1
     intervaltree 3.2.1
@@ -1278,7 +1278,7 @@ li > p:last-of-type:only-child {
         interface manages the operator-controlled inputs from which a
         node produces the Entity Configurations, Subordinate Statements,
         Trust Marks, and Federation Entity Keys defined by OpenID
-        Federation 1.0. It does not replace the public federation
+        Federation 1.1. It does not replace the public federation
         protocol. It is the management plane used by operators and
         control-plane software to configure what that protocol publishes.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 <p id="section-abstract-2">
@@ -1486,7 +1486,7 @@ li > p:last-of-type:only-child {
             <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-errors" class="internal xref">Errors</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
-            <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-relationship-to-openid-fede" class="internal xref">Relationship to OpenID Federation 1.0</a></p>
+            <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-relationship-to-openid-fede" class="internal xref">Relationship to OpenID Federation 1.1</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
             <p id="section-toc.1-1.17.1"><a href="#section-17" class="auto internal xref">17</a>. <a href="#name-deployment-considerations" class="internal xref">Deployment Considerations</a></p>
@@ -1568,7 +1568,7 @@ li > p:last-of-type:only-child {
 <a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
       </h2>
 <p id="section-1-1">
-        OpenID Federation 1.0 <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span> defines
+        OpenID Federation 1.1 <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span> defines
         how Federation Entities publish signed Entity Statements, build
         Trust Chains, apply metadata policies, and issue Trust Marks.
         Those mechanisms are the public protocol plane: any relying
@@ -1592,7 +1592,7 @@ li > p:last-of-type:only-child {
         control plane to learn a different surface.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">
         This document specifies a single, compact administration
-        protocol that is strictly aligned with OpenID Federation 1.0:<a href="#section-1-3" class="pilcrow">¶</a></p>
+        protocol that is strictly aligned with OpenID Federation 1.1:<a href="#section-1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
           The protocol plane remains exactly as defined in
@@ -2215,7 +2215,7 @@ GET /admin/v1/subordinates/https%3A%2F%2Fop.example.org
           results when the client passes the corresponding
           <code>status</code> query.<a href="#section-9.3-4" class="pilcrow">¶</a></p>
 <p id="section-9.3-5">
-          OpenID Federation 1.0 does not define a revocation protocol
+          OpenID Federation 1.1 does not define a revocation protocol
           (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11.4). Status is
           an administration control that causes the node to stop
           publishing the corresponding artifact so that Trust Chains
@@ -3102,11 +3102,17 @@ GET /admin/v1/subordinates/https%3A%2F%2Fop.example.org
 <div id="mapping">
 <section id="section-16">
       <h2 id="name-relationship-to-openid-fede">
-<a href="#section-16" class="section-number selfRef">16. </a><a href="#name-relationship-to-openid-fede" class="section-name selfRef">Relationship to OpenID Federation 1.0</a>
+<a href="#section-16" class="section-number selfRef">16. </a><a href="#name-relationship-to-openid-fede" class="section-name selfRef">Relationship to OpenID Federation 1.1</a>
       </h2>
 <p id="section-16-1">
         This section is normative regarding consistency and
-        informative regarding existing products.<a href="#section-16-1" class="pilcrow">¶</a></p>
+        informative regarding existing products. OpenID Federation
+        1.1 <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span> is the
+        protocol-independent split of OpenID Federation 1.0. It
+        introduces no new federation mechanisms. OpenID Connect and
+        OAuth metadata types used in examples
+        (<code>openid_provider</code>, <code>openid_relying_party</code>)
+        are defined in <span>[<a href="#OIDF.Connect" class="cite xref">OIDF.Connect</a>]</span>.<a href="#section-16-1" class="pilcrow">¶</a></p>
 <span id="name-admin-resources-and-protoco"></span><div id="tab-mapping">
 <table class="center" id="table-3">
         <caption>
@@ -3357,7 +3363,7 @@ GET /admin/v1/subordinates/https%3A%2F%2Fop.example.org
 <a href="#section-18.9" class="section-number selfRef">18.9. </a><a href="#name-residual-trust-after-revoke" class="section-name selfRef">Residual Trust After Revoke</a>
         </h3>
 <p id="section-18.9-1">
-          OpenID Federation 1.0 does not define a revocation protocol
+          OpenID Federation 1.1 does not define a revocation protocol
           (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11.4). Setting
           <code>status</code> to <code>suspended</code> or <code>revoked</code>,
           or deleting a subordinate or Trust Mark grant, only stops
@@ -3499,7 +3505,7 @@ GET /admin/v1/subordinates/https%3A%2F%2Fop.example.org
 <dl class="references">
 <dt id="OIDF.Federation">[OIDF.Federation]</dt>
       <dd>
-<span class="refAuthor">Hedberg, R., Ed.</span>, <span class="refAuthor">Jones, M.B.</span>, <span class="refAuthor">Solberg, A.Å.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">De Marco, G.</span>, and <span class="refAuthor">V. Dzhuvinov</span>, <span class="refTitle">"OpenID Federation 1.0"</span>, <span class="seriesInfo">OpenID Foundation Final</span>, <time datetime="2026-02-17" class="refDate">17 February 2026</time>, <span>&lt;<a href="https://openid.net/specs/openid-federation-1_0.html">https://openid.net/specs/openid-federation-1_0.html</a>&gt;</span>. </dd>
+<span class="refAuthor">Hedberg, R.</span>, <span class="refAuthor">Jones, M.B., Ed.</span>, <span class="refAuthor">De Marco, G.</span>, <span class="refAuthor">Solberg, A.Å.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">V. Dzhuvinov</span>, <span class="refTitle">"OpenID Federation 1.1"</span>, <span class="seriesInfo">OpenID Foundation Final</span>, <time datetime="2026-05-05" class="refDate">5 May 2026</time>, <span>&lt;<a href="https://openid.net/specs/openid-federation-1_1.html">https://openid.net/specs/openid-federation-1_1.html</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC2119">[RFC2119]</dt>
       <dd>
@@ -3579,6 +3585,10 @@ GET /admin/v1/subordinates/https%3A%2F%2Fop.example.org
 <dt id="GEANT.Admin">[GEANT.Admin]</dt>
       <dd>
 <span class="refAuthor">GÉANT Trust and Identity Incubator</span>, <span class="refTitle">"Federation Admin API"</span>, <time datetime="2025-07" class="refDate">July 2025</time>, <span>&lt;<a href="https://gitlab.software.geant.org/TI_Incubator/federation-admin-api">https://gitlab.software.geant.org/TI_Incubator/federation-admin-api</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OIDF.Connect">[OIDF.Connect]</dt>
+      <dd>
+<span class="refAuthor">Hedberg, R.</span>, <span class="refAuthor">Jones, M.B., Ed.</span>, <span class="refAuthor">De Marco, G.</span>, <span class="refAuthor">Solberg, A.Å.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">V. Dzhuvinov</span>, <span class="refTitle">"OpenID Federation for OpenID Connect 1.1"</span>, <span class="seriesInfo">OpenID Foundation Final</span>, <time datetime="2026-05-05" class="refDate">5 May 2026</time>, <span>&lt;<a href="https://openid.net/specs/openid-federation-connect-1_1.html">https://openid.net/specs/openid-federation-connect-1_1.html</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC6973">[RFC6973]</dt>
       <dd>
@@ -3966,7 +3976,7 @@ If-Match: "s1"
         Incubator Federation Admin API, the Federation Gateway
         project, and the SURF OpenID Federation control plane and node
         implementations. The data model is that of OpenID Federation
-        1.0; any elegance in this API comes from not inventing another
+        1.1; any elegance in this API comes from not inventing another
         one.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
 </section>
 </div>

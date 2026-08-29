@@ -8,7 +8,7 @@ info:
 
     This API writes the inputs from which the node signs and publishes
     Entity Configurations, Subordinate Statements, and Trust Marks as
-    specified by OpenID Federation 1.0. A Subordinate Statement or
+    specified by OpenID Federation 1.1. A Subordinate Statement or
     Trust Mark is not published until live verification of the subject
     succeeds. Use status pending when the subject is not yet online.
     It does not replace the public federation protocol.
@@ -18,8 +18,8 @@ info:
   contact:
     name: draft-kodden-oidfed-admin
 externalDocs:
-  description: OpenID Federation 1.0
-  url: https://openid.net/specs/openid-federation-1_0.html
+  description: OpenID Federation 1.1
+  url: https://openid.net/specs/openid-federation-1_1.html
 servers:
   - url: https://ta.example.org/admin/v1
     description: Administration base of one node

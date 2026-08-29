@@ -20,4 +20,4 @@ ORCID: [0009-0009-0037-3046](https://orcid.org/0009-0009-0037-3046).
 
 Intended status: Informational, Independent Submission.
 The public federation protocol remains
-[OpenID Federation 1.0](https://openid.net/specs/openid-federation-1_0.html).
+[OpenID Federation 1.1](https://openid.net/specs/openid-federation-1_1.html).
