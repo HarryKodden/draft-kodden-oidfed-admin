@@ -1,0 +1,4001 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>OpenID Federation Node Administration Protocol</title>
+<meta content="H.M. Kodden" name="author">
+<meta content="
+       
+        This document specifies a compact HTTP application programming
+        interface for administering an OpenID Federation node. The
+        interface manages the operator-controlled inputs from which a
+        node produces the Entity Configurations, Subordinate Statements,
+        Trust Marks, and Federation Entity Keys defined by OpenID
+        Federation 1.0. It does not replace the public federation
+        protocol. It is the management plane used by operators and
+        control-plane software to configure what that protocol publishes.
+       
+       
+        The design is document-oriented. Operators read and write the
+        same JSON objects OpenID Federation already defines, rather than
+        a large set of per-claim endpoints. Five resources cover node
+        identity, Federation Entity Keys, the node's Entity
+        Configuration, Immediate Subordinates, and Trust Mark issuance.
+       
+    " name="description">
+<meta content="xml2rfc 3.34.0" name="generator">
+<meta content="OpenID Federation" name="keyword">
+<meta content="administration" name="keyword">
+<meta content="HTTP" name="keyword">
+<meta content="Entity Configuration" name="keyword">
+<meta content="Trust Mark" name="keyword">
+<meta content="draft-kodden-oidfed-admin-00" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.34.0
+    Python 3.14.6
+    ConfigArgParse 1.7.5
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.2
+    natsort 8.4.0
+    platformdirs 4.11.5
+    pycountry 26.2.16
+    PyYAML 6.0.3
+    requests 2.34.2
+    wcwidth 0.8.3
+-->
+<link href="draft-kodden-oidfed-admin-00.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<script type="application/javascript">async function addMetadata(){try{const e=document.styleSheets[0].cssRules;for(let t=0;t<e.length;t++)if(/#identifiers/.exec(e[t].selectorText)){const a=e[t].cssText.replace("#identifiers","#external-updates");document.styleSheets[0].insertRule(a,document.styleSheets[0].cssRules.length)}}catch(e){console.log(e)}const e=document.getElementById("external-metadata");if(e)try{var t,a="",o=function(e){const t=document.getElementsByTagName("meta");for(let a=0;a<t.length;a++)if(t[a].getAttribute("name")===e)return t[a].getAttribute("content");return""}("rfc.number");if(o){t="https://www.rfc-editor.org/rfc/rfc"+o+".json";try{const e=await fetch(t);a=await e.json()}catch(e){t=document.URL.indexOf("html")>=0?document.URL.replace(/html$/,"json"):document.URL+".json";const o=await fetch(t);a=await o.json()}}if(!a)return;e.style.display="block";const s="",d="https://datatracker.ietf.org/doc",n="https://datatracker.ietf.org/ipr/search",c="https://www.rfc-editor.org/info",l=a.doc_id.toLowerCase(),i=a.doc_id.slice(0,3).toLowerCase(),f=a.doc_id.slice(3).replace(/^0+/,""),u={status:"Status",obsoletes:"Obsoletes",obsoleted_by:"Obsoleted By",updates:"Updates",updated_by:"Updated By",see_also:"See Also",errata_url:"Errata"};let h="<dl style='overflow:hidden' id='external-updates'>";["status","obsoletes","obsoleted_by","updates","updated_by","see_also","errata_url"].forEach(e=>{if("status"==e){a[e]=a[e].toLowerCase();var t=a[e].split(" "),o=t.length,w="",p=1;for(let e=0;e<o;e++)p<o?w=w+r(t[e])+" ":w+=r(t[e]),p++;a[e]=w}else if("obsoletes"==e||"obsoleted_by"==e||"updates"==e||"updated_by"==e){var g,m="",b=1;g=a[e].length;for(let t=0;t<g;t++)a[e][t]&&(a[e][t]=String(a[e][t]).toLowerCase(),m=b<g?m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>, ":m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>",b++);a[e]=m}else if("see_also"==e){var y,L="",C=1;y=a[e].length;for(let t=0;t<y;t++)if(a[e][t]){a[e][t]=String(a[e][t]);var _=a[e][t].slice(0,3),v=a[e][t].slice(3).replace(/^0+/,"");L=C<y?"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>, ":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>, ":"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>",C++}a[e]=L}else if("errata_url"==e){var R="";R=a[e]?R+"<a href='"+a[e]+"'>Errata exist</a> | <a href='"+d+"/"+l+"'>Datatracker</a>| <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>":"<a href='"+d+"/"+l+"'>Datatracker</a> | <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>",a[e]=R}""!=a[e]?"Errata"==u[e]?h+=`<dt>More info:</dt><dd>${a[e]}</dd>`:h+=`<dt>${u[e]}:</dt><dd>${a[e]}</dd>`:"Errata"==u[e]&&(h+=`<dt>More info:</dt><dd>${a[e]}</dd>`)}),h+="</dl>",e.innerHTML=h}catch(e){console.log(e)}else console.log("Could not locate metadata <div> element");function r(e){return e.charAt(0).toUpperCase()+e.slice(1)}}window.removeEventListener("load",addMetadata),window.addEventListener("load",addMetadata);</script>
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">OIDFed Node Admin</td>
+<td class="right">August 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Kodden</td>
+<td class="center">Expires 2 March 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Independent Submission</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-kodden-oidfed-admin-00</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-08-29" class="published">29 August 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Informational</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-03-02">2 March 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">H.M. Kodden, <span class="editor">Ed.</span>
+</div>
+<div class="org">SURF</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">OpenID Federation Node Administration Protocol</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">
+        This document specifies a compact HTTP application programming
+        interface for administering an OpenID Federation node. The
+        interface manages the operator-controlled inputs from which a
+        node produces the Entity Configurations, Subordinate Statements,
+        Trust Marks, and Federation Entity Keys defined by OpenID
+        Federation 1.0. It does not replace the public federation
+        protocol. It is the management plane used by operators and
+        control-plane software to configure what that protocol publishes.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">
+        The design is document-oriented. Operators read and write the
+        same JSON objects OpenID Federation already defines, rather than
+        a large set of per-claim endpoints. Five resources cover node
+        identity, Federation Entity Keys, the node's Entity
+        Configuration, Immediate Subordinates, and Trust Mark issuance.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 2 March 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-applicability" class="internal xref">Applicability</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-notational-conventions" class="internal xref">Notational Conventions</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-architecture" class="internal xref">Architecture</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-node-initialization" class="internal xref">Node Initialization</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-node-roles-and-capabilities" class="internal xref">Node Roles and Capabilities</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-protocol-overview" class="internal xref">Protocol Overview</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-identifiers-and-paths" class="internal xref">Identifiers and Paths</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-authentication-and-transpor" class="internal xref">Authentication and Transport</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-common-conventions" class="internal xref">Common Conventions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-media-types" class="internal xref">Media Types</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-administration-only-members" class="internal xref">Administration-Only Members</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.3">
+                <p id="section-toc.1-1.9.2.3.1"><a href="#section-9.3" class="auto internal xref">9.3</a>.  <a href="#name-status-and-publication" class="internal xref">Status and Publication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.4">
+                <p id="section-toc.1-1.9.2.4.1"><a href="#section-9.4" class="auto internal xref">9.4</a>.  <a href="#name-concurrency" class="internal xref">Concurrency</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.5">
+                <p id="section-toc.1-1.9.2.5.1"><a href="#section-9.5" class="auto internal xref">9.5</a>.  <a href="#name-pagination-and-filtering" class="internal xref">Pagination and Filtering</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.6">
+                <p id="section-toc.1-1.9.2.6.1"><a href="#section-9.6" class="auto internal xref">9.6</a>.  <a href="#name-json-merge-patch" class="internal xref">JSON Merge Patch</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.7">
+                <p id="section-toc.1-1.9.2.7.1"><a href="#section-9.7" class="auto internal xref">9.7</a>.  <a href="#name-validation-against-openid-f" class="internal xref">Validation Against OpenID Federation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.8">
+                <p id="section-toc.1-1.9.2.8.1"><a href="#section-9.8" class="auto internal xref">9.8</a>.  <a href="#name-live-verification-before-pu" class="internal xref">Live Verification Before Publication</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-node-resource" class="internal xref">Node Resource</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-get-base" class="internal xref">GET {base}</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-federation-entity-keys" class="internal xref">Federation Entity Keys</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.1">
+                <p id="section-toc.1-1.11.2.1.1"><a href="#section-11.1" class="auto internal xref">11.1</a>.  <a href="#name-key-document" class="internal xref">Key Document</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.2">
+                <p id="section-toc.1-1.11.2.2.1"><a href="#section-11.2" class="auto internal xref">11.2</a>.  <a href="#name-get-base-keys" class="internal xref">GET {base}/keys</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.3">
+                <p id="section-toc.1-1.11.2.3.1"><a href="#section-11.3" class="auto internal xref">11.3</a>.  <a href="#name-post-base-keys" class="internal xref">POST {base}/keys</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.4">
+                <p id="section-toc.1-1.11.2.4.1"><a href="#section-11.4" class="auto internal xref">11.4</a>.  <a href="#name-get-base-keys-kid" class="internal xref">GET {base}/keys/{kid}</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.5">
+                <p id="section-toc.1-1.11.2.5.1"><a href="#section-11.5" class="auto internal xref">11.5</a>.  <a href="#name-delete-base-keys-kid" class="internal xref">DELETE {base}/keys/{kid}</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.6">
+                <p id="section-toc.1-1.11.2.6.1"><a href="#section-11.6" class="auto internal xref">11.6</a>.  <a href="#name-post-base-keys-kid-rotate" class="internal xref">POST {base}/keys/{kid}/rotate</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-entity-configuration" class="internal xref">Entity Configuration</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
+                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-configuration-document" class="internal xref">Configuration Document</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.2">
+                <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-get-base-configuration" class="internal xref">GET {base}/configuration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3">
+                <p id="section-toc.1-1.12.2.3.1"><a href="#section-12.3" class="auto internal xref">12.3</a>.  <a href="#name-put-base-configuration" class="internal xref">PUT {base}/configuration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.4">
+                <p id="section-toc.1-1.12.2.4.1"><a href="#section-12.4" class="auto internal xref">12.4</a>.  <a href="#name-patch-base-configuration" class="internal xref">PATCH {base}/configuration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.5">
+                <p id="section-toc.1-1.12.2.5.1"><a href="#section-12.5" class="auto internal xref">12.5</a>.  <a href="#name-get-base-configuration-stat" class="internal xref">GET {base}/configuration/statement</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-subordinates" class="internal xref">Subordinates</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
+                <p id="section-toc.1-1.13.2.1.1"><a href="#section-13.1" class="auto internal xref">13.1</a>.  <a href="#name-subordinate-document" class="internal xref">Subordinate Document</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
+                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-get-base-subordinates" class="internal xref">GET {base}/subordinates</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.3">
+                <p id="section-toc.1-1.13.2.3.1"><a href="#section-13.3" class="auto internal xref">13.3</a>.  <a href="#name-post-base-subordinates" class="internal xref">POST {base}/subordinates</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.4">
+                <p id="section-toc.1-1.13.2.4.1"><a href="#section-13.4" class="auto internal xref">13.4</a>.  <a href="#name-get-put-patch-delete-base-s" class="internal xref">GET, PUT, PATCH, DELETE {base}/subordinates/{entity_id}</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.5">
+                <p id="section-toc.1-1.13.2.5.1"><a href="#section-13.5" class="auto internal xref">13.5</a>.  <a href="#name-put-base-subordinates-entit" class="internal xref">PUT {base}/subordinates/{entity_id}/status</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.6">
+                <p id="section-toc.1-1.13.2.6.1"><a href="#section-13.6" class="auto internal xref">13.6</a>.  <a href="#name-get-base-subordinates-entit" class="internal xref">GET {base}/subordinates/{entity_id}/statement</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-trust-marks" class="internal xref">Trust Marks</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.1">
+                <p id="section-toc.1-1.14.2.1.1"><a href="#section-14.1" class="auto internal xref">14.1</a>.  <a href="#name-issuance-document" class="internal xref">Issuance Document</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.2">
+                <p id="section-toc.1-1.14.2.2.1"><a href="#section-14.2" class="auto internal xref">14.2</a>.  <a href="#name-subject-grant-document" class="internal xref">Subject Grant Document</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.3">
+                <p id="section-toc.1-1.14.2.3.1"><a href="#section-14.3" class="auto internal xref">14.3</a>.  <a href="#name-collection-and-item-operati" class="internal xref">Collection and Item Operations</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-errors" class="internal xref">Errors</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-relationship-to-openid-fede" class="internal xref">Relationship to OpenID Federation 1.0</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#section-17" class="auto internal xref">17</a>. <a href="#name-deployment-considerations" class="internal xref">Deployment Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
+            <p id="section-toc.1-1.18.1"><a href="#section-18" class="auto internal xref">18</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.1">
+                <p id="section-toc.1-1.18.2.1.1"><a href="#section-18.1" class="auto internal xref">18.1</a>.  <a href="#name-authentication-and-authoriz" class="internal xref">Authentication and Authorization</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.2">
+                <p id="section-toc.1-1.18.2.2.1"><a href="#section-18.2" class="auto internal xref">18.2</a>.  <a href="#name-cross-origin-and-browser-cl" class="internal xref">Cross-Origin and Browser Clients</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.3">
+                <p id="section-toc.1-1.18.2.3.1"><a href="#section-18.3" class="auto internal xref">18.3</a>.  <a href="#name-replay-and-session-theft" class="internal xref">Replay and Session Theft</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.4">
+                <p id="section-toc.1-1.18.2.4.1"><a href="#section-18.4" class="auto internal xref">18.4</a>.  <a href="#name-injection-into-the-protocol" class="internal xref">Injection into the Protocol Plane</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.5">
+                <p id="section-toc.1-1.18.2.5.1"><a href="#section-18.5" class="auto internal xref">18.5</a>.  <a href="#name-entity-identifier-spoofing" class="internal xref">Entity Identifier Spoofing</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.6">
+                <p id="section-toc.1-1.18.2.6.1"><a href="#section-18.6" class="auto internal xref">18.6</a>.  <a href="#name-key-management" class="internal xref">Key Management</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.7">
+                <p id="section-toc.1-1.18.2.7.1"><a href="#section-18.7" class="auto internal xref">18.7</a>.  <a href="#name-server-side-request-forgery" class="internal xref">Server-Side Request Forgery</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.8">
+                <p id="section-toc.1-1.18.2.8.1"><a href="#section-18.8" class="auto internal xref">18.8</a>.  <a href="#name-availability" class="internal xref">Availability</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.9">
+                <p id="section-toc.1-1.18.2.9.1"><a href="#section-18.9" class="auto internal xref">18.9</a>.  <a href="#name-residual-trust-after-revoke" class="internal xref">Residual Trust After Revoke</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.10">
+                <p id="section-toc.1-1.18.2.10.1"><a href="#section-18.10" class="auto internal xref">18.10</a>. <a href="#name-audit-and-non-repudiation" class="internal xref">Audit and Non-Repudiation</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.19">
+            <p id="section-toc.1-1.19.1"><a href="#section-19" class="auto internal xref">19</a>. <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.20">
+            <p id="section-toc.1-1.20.1"><a href="#section-20" class="auto internal xref">20</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.21">
+            <p id="section-toc.1-1.21.1"><a href="#section-21" class="auto internal xref">21</a>. <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22">
+            <p id="section-toc.1-1.22.1"><a href="#section-22" class="auto internal xref">22</a>. <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.23">
+            <p id="section-toc.1-1.23.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-complete-message-examples" class="internal xref">Complete Message Examples</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.23.2.1">
+                <p id="section-toc.1-1.23.2.1.1"><a href="#appendix-A.1" class="auto internal xref"></a><a href="#name-register-a-subordinate" class="internal xref">Register a subordinate</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.23.2.2">
+                <p id="section-toc.1-1.23.2.2.1"><a href="#appendix-A.2" class="auto internal xref"></a><a href="#name-tighten-policy-with-a-merge" class="internal xref">Tighten policy with a merge patch</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.24">
+            <p id="section-toc.1-1.24.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-operation-catalog" class="internal xref">Operation Catalog</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.25">
+            <p id="section-toc.1-1.25.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-acknowledgements" class="internal xref">Acknowledgements</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.26">
+            <p id="section-toc.1-1.26.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">
+        OpenID Federation 1.0 <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span> defines
+        how Federation Entities publish signed Entity Statements, build
+        Trust Chains, apply metadata policies, and issue Trust Marks.
+        Those mechanisms are the public protocol plane: any relying
+        party on the Internet can fetch
+        <code>/.well-known/openid-federation</code>, call
+        <code>federation_fetch_endpoint</code>, and resolve a Trust Chain.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">
+        The specification does not define how an operator configures a
+        node so that those public artifacts exist. In practice, Trust
+        Anchors, Intermediate Entities, Leaf Entities, and Trust Mark
+        Issuers are administered through vendor-specific HTTP APIs.
+        Existing implementations
+        <span>[<a href="#Sphereon.Admin" class="cite xref">Sphereon.Admin</a>]</span>,
+        <span>[<a href="#GEANT.Admin" class="cite xref">GEANT.Admin</a>]</span>,
+        <span>[<a href="#Gateway.Admin" class="cite xref">Gateway.Admin</a>]</span>, and
+        <span>[<a href="#SURF.OIDFed" class="cite xref">SURF.OIDFed</a>]</span>
+        expose dozens of fine-grained endpoints, one for each nested
+        claim. That style is convenient for some user interfaces. It is
+        a poor protocol: it duplicates the OpenID Federation data model,
+        drifts as the federation specification evolves, and forces every
+        control plane to learn a different surface.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">
+        This document specifies a single, compact administration
+        protocol that is strictly aligned with OpenID Federation 1.0:<a href="#section-1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-4.1">
+          The protocol plane remains exactly as defined in
+          <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>. This document never
+          redefines Entity Statement claims, metadata policy operators,
+          Trust Mark claims, or federation endpoints.<a href="#section-1-4.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-1-4.2">
+          The administration plane writes the inputs from which the
+          node (re)signs and publishes those artifacts.<a href="#section-1-4.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-1-4.3">
+          Resources correspond to independently life-cycled objects:
+          the node itself, Federation Entity Keys, the Entity
+          Configuration document, Immediate Subordinates, and Trust
+          Mark issuance records.<a href="#section-1-4.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-1-4.4">
+          Partial updates use JSON Merge Patch <span>[<a href="#RFC7396" class="cite xref">RFC7396</a>]</span>
+          against those documents. Fine-grained claim URLs are
+          unnecessary.<a href="#section-1-4.4" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-1-5">
+        The result is a small, implementable API that Leaf nodes,
+        Intermediates, Trust Anchors, and Trust Mark Issuers can share,
+        advertising which resources they actually support.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<div id="applicability">
+<section id="section-1.1">
+        <h3 id="name-applicability">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-applicability" class="section-name selfRef">Applicability</a>
+        </h3>
+<p id="section-1.1-1">This protocol is intended for:<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1.1-2.1">federation operators administering a Trust Anchor or Intermediate;<a href="#section-1.1-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-1.1-2.2">organization administrators administering a Leaf Entity;<a href="#section-1.1-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-1.1-2.3">Trust Mark Issuers granting and revoking Trust Marks;<a href="#section-1.1-2.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-1.1-2.4">
+            control-plane software, registries, and operator user
+            interfaces that manage one or more nodes.<a href="#section-1.1-2.4" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-1.1-3">
+          This protocol is not intended to replace Trust Chain
+          resolution, Automatic or Explicit Registration, or any other
+          public federation endpoint. Clients that only need to consume
+          federation data MUST use <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span> and
+          MUST NOT require this API.<a href="#section-1.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="conventions-bcp14">
+<section id="section-1.2">
+        <h3 id="name-notational-conventions">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-notational-conventions" class="section-name selfRef">Notational Conventions</a>
+        </h3>
+<p id="section-1.2-1">
+          The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>",
+          "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>",
+          "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>",
+          "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>",
+          "<span class="bcp14">NOT RECOMMENDED</span>", "<span class="bcp14">MAY</span>", and
+          "<span class="bcp14">OPTIONAL</span>" in this document are to be
+          interpreted as described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span>
+          <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they appear in
+          all capitals, as shown here.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+<p id="section-1.2-2">
+          JSON object member names are case-sensitive. This document
+          uses the JSON data model of <span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span>. HTTP
+          terminology follows <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>. URI syntax
+          follows <span>[<a href="#RFC3986" class="cite xref">RFC3986</a>]</span>.<a href="#section-1.2-2" class="pilcrow">¶</a></p>
+<p id="section-1.2-3">Unless stated otherwise, examples are non-normative.<a href="#section-1.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="terminology">
+<section id="section-2">
+      <h2 id="name-terminology">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
+      </h2>
+<p id="section-2-1">
+        This document uses the terms Entity, Entity Identifier, Entity
+        Configuration, Entity Statement, Entity Type, Federation Entity
+        Keys, Immediate Superior, Immediate Subordinate, Intermediate
+        Entity, Leaf Entity, metadata, metadata policy, Subordinate
+        Statement, Trust Anchor, Trust Chain, Trust Mark, Trust Mark
+        Issuer, and Trust Mark Owner as defined in
+        <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document also uses the following terms:<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlNewline" id="section-2-3">
+        <dt id="section-2-3.1">Administration API:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">The HTTP API specified in this document.<a href="#section-2-3.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Administration Server:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">
+          The HTTP origin that serves the Administration API for one
+          Federation Entity (one node).<a href="#section-2-3.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.5">Node:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.6">
+          A deployed Federation Entity that publishes an Entity
+          Configuration and, depending on role, Subordinate Statements
+          and Trust Marks.<a href="#section-2-3.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.7">Admin Document:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.8">
+          A JSON object that an operator reads or writes through the
+          Administration API. An Admin Document contains OpenID
+          Federation claims plus a small set of administration-only
+          members (<a href="#admin-members" class="auto internal xref">Section 9.2</a>).<a href="#section-2-3.8" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.9">Protocol Plane:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.10">
+          The public OpenID Federation endpoints defined in Sections 8
+          and 9 of <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, including
+          <code>/.well-known/openid-federation</code>.<a href="#section-2-3.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.11">Status:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.12">
+          An administration-only life-cycle value that controls whether
+          a configured object is currently published on the Protocol
+          Plane.<a href="#section-2-3.12" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="architecture">
+<section id="section-3">
+      <h2 id="name-architecture">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-architecture" class="section-name selfRef">Architecture</a>
+      </h2>
+<p id="section-3-1">
+        A node has two HTTP surfaces. The Protocol Plane is defined
+        entirely by <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>. It serves Entity
+        Configurations, Subordinate Statements, Trust Marks, and related
+        federation endpoints to unauthenticated or
+        <code>private_key_jwt</code>-authenticated federation participants.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">
+        The Administration Plane is defined by this document. It is a
+        confidential HTTP API used by operators and control-plane
+        clients to create, update, suspend, and revoke the inputs from
+        which the Protocol Plane is generated.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<span id="name-administration-plane-and-pr"></span><div id="fig-planes">
+<figure id="figure-1">
+        <div class="alignLeft art-ascii-art art-text artwork" id="section-3-3.1">
+<pre>
+ Operator / Control Plane
+          |
+          |  Administration API (this document)
+          |  authenticated, confidential
+          v
+   +------------+         signs         +----------------+
+   | Admin docs | --------------------&gt; | Protocol Plane |
+   | Keys       |  Entity Config        | /.well-known/  |
+   | Status     |  Subord. Statement    | fetch / list   |
+   |            |  Trust Mark JWT       | resolve / TM   |
+   +------------+                       +----------------+
+          ^                                     |
+          |                                     v
+   Administration Server             Federation participants
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-administration-plane-and-pr" class="selfRef">Administration Plane and Protocol Plane</a>
+        </figcaption></figure>
+</div>
+<p id="section-3-4">
+        A successful mutating Administration API request MUST leave the
+        Protocol Plane consistent with the resulting Admin Documents
+        before the success response is returned, with the exception of
+        key rollover grace periods described in
+        <a href="#keys" class="auto internal xref">Section 11</a>. Implementations MAY sign new Entity
+        Statements lazily, provided that the next Protocol Plane
+        response reflects the update.<a href="#section-3-4" class="pilcrow">¶</a></p>
+<p id="section-3-5">
+        This document does not specify multi-node orchestration,
+        operator identity providers, or a federation-wide registry.
+        Those are deployment concerns (<a href="#deployment" class="auto internal xref">Section 17</a>).<a href="#section-3-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="bootstrap">
+<section id="section-4">
+      <h2 id="name-node-initialization">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-node-initialization" class="section-name selfRef">Node Initialization</a>
+      </h2>
+<p id="section-4-1">
+        A node is initialized when it has an Entity Identifier and at
+        least one signing-capable Federation Entity Key (the server
+        holds the private key or can invoke a KMS to use it).<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">
+        The Entity Identifier is established by local configuration
+        (for example a configuration file or container image) or by
+        the first successful <code>PUT {base}/configuration</code> whose
+        body includes <code>entity_id</code>. After initialization the
+        server MUST reject any write that would change
+        <code>entity_id</code> (<code>400</code> with problem type
+        <code>invalid_request</code>).<a href="#section-4-2" class="pilcrow">¶</a></p>
+<p id="section-4-3">
+        <code>GET {base}</code> MUST succeed once the Administration
+        Server is listening, including before initialization. Before
+        the Entity Identifier is set, the Node document omits
+        <code>entity_id</code> and <code>signing_kid</code>.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4">
+        Requests that require a signature — publishing an Entity
+        Configuration or Subordinate Statement, or issuing a Trust
+        Mark — MUST fail with <code>409</code> and problem type
+        <code>not_initialized</code> until initialization is complete.<a href="#section-4-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="roles">
+<section id="section-5">
+      <h2 id="name-node-roles-and-capabilities">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-node-roles-and-capabilities" class="section-name selfRef">Node Roles and Capabilities</a>
+      </h2>
+<p id="section-5-1">
+        A node plays one or more of the roles defined by
+        <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5-2.1">
+          <code>trust_anchor</code> — has Immediate Subordinates and no
+          Superior (or is treated as a Trust Anchor by its federation).<a href="#section-5-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-5-2.2">
+          <code>intermediate</code> — has both Immediate Superiors and
+          Immediate Subordinates.<a href="#section-5-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-5-2.3">
+          <code>leaf</code> — has Immediate Superiors and no Immediate
+          Subordinates.<a href="#section-5-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-5-2.4">
+          <code>trust_mark_issuer</code> — issues Trust Marks.<a href="#section-5-2.4" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-5-2.5">
+          <code>resolver</code> — publishes
+          <code>federation_resolve_endpoint</code>.<a href="#section-5-2.5" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-5-3">
+        The <code>resolver</code> role means the node publishes
+        <code>federation_resolve_endpoint</code> in its Entity
+        Configuration, typically under
+        <code>metadata.federation_entity</code>. This document does not
+        define administration of resolver state such as cached Trust
+        Chains or the set of Trust Anchors a resolver uses. Those
+        remain Protocol Plane behavior and local configuration
+        (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Sections 8.3 and 10.6). A
+        node that is only a resolver MUST implement Node, Keys, and
+        Entity Configuration. It MUST return
+        <code>unsupported_resource</code> for Subordinates and Trust Marks
+        unless it also plays a Superior or issuer role.<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-4">
+        Roles determine which Administration API resources a node MUST
+        implement. A node that is only a Leaf MUST implement Node,
+        Keys, and Entity Configuration. A node that is a Superior MUST
+        additionally implement Subordinates. A node that issues Trust
+        Marks MUST implement Trust Marks.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<p id="section-5-5">
+        The node advertises implemented resources in the Node resource
+        (<a href="#node" class="auto internal xref">Section 10</a>). Clients MUST query that resource and
+        MUST NOT assume that every node implements every resource.<a href="#section-5-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="overview">
+<section id="section-6">
+      <h2 id="name-protocol-overview">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-protocol-overview" class="section-name selfRef">Protocol Overview</a>
+      </h2>
+<p id="section-6-1">
+        The Administration API is a set of HTTPS resources under a
+        single base path. The default base path is <code>/admin/v1</code>.
+        Servers MAY use a different base path; clients discover it from
+        the Node resource or from deployment configuration.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">Five resources constitute the API:<a href="#section-6-2" class="pilcrow">¶</a></p>
+<span id="name-administration-api-resource"></span><div id="tab-resources">
+<table class="center" id="table-1">
+        <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-administration-api-resource" class="selfRef">Administration API resources</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Resource</th>
+            <th class="text-left" rowspan="1" colspan="1">Path</th>
+            <th class="text-left" rowspan="1" colspan="1">Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Node</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>{base}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Identity, roles, capabilities</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Keys</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>{base}/keys</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Federation Entity Keys</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Entity Configuration</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>{base}/configuration</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Self-asserted Admin Document</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Subordinates</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>{base}/subordinates</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Immediate Subordinate Admin Documents</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Trust Marks</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>{base}/trust-marks</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Trust Mark issuance and subject grants</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-6-4">
+        Each collection uses the HTTP methods in
+        <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span> with the following uniform meaning:<a href="#section-6-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-5.1">
+          <code>GET</code> — read a document or list members.<a href="#section-6-5.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-6-5.2">
+          <code>POST</code> — create a member (or invoke a controller such as rotate).<a href="#section-6-5.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-6-5.3">
+          <code>PUT</code> — replace a document.<a href="#section-6-5.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-6-5.4">
+          <code>PATCH</code> — merge-patch a document
+          (<span>[<a href="#RFC5789" class="cite xref">RFC5789</a>]</span>, <span>[<a href="#RFC7396" class="cite xref">RFC7396</a>]</span>).<a href="#section-6-5.4" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-6-5.5">
+          <code>DELETE</code> — remove a member and stop publishing it.<a href="#section-6-5.5" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-6-6">
+        Signed protocol artifacts are available as sub-resources that
+        return the JWT the node currently publishes:<a href="#section-6-6" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-7.1">
+          <code>GET {base}/configuration/statement</code><a href="#section-6-7.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-6-7.2">
+          <code>GET {base}/subordinates/{entity_id}/statement</code><a href="#section-6-7.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-6-7.3">
+          <code>GET {base}/trust-marks/{type}/subjects/{entity_id}/token</code><a href="#section-6-7.3" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-6-8">
+        That is the entire API. Nested claim paths such as
+        <code>/subordinates/{id}/metadata-policies/{entityType}/{claim}/{operator}</code>
+        are deliberately omitted. Operators who need to change one
+        field send a JSON Merge Patch against the document that
+        contains it.<a href="#section-6-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="ids-and-paths">
+<section id="section-7">
+      <h2 id="name-identifiers-and-paths">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-identifiers-and-paths" class="section-name selfRef">Identifiers and Paths</a>
+      </h2>
+<p id="section-7-1">
+        A node's Entity Identifier is the <code>iss</code> / <code>sub</code>
+        value of its Entity Configuration. It is immutable for the
+        lifetime of the node after initialization.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-2">
+        Immediate Subordinates and Trust Mark subjects are addressed by
+        their Entity Identifier. Trust Mark types are addressed by
+        their <code>trust_mark_type</code> URI.<a href="#section-7-2" class="pilcrow">¶</a></p>
+<p id="section-7-3">
+        When an Entity Identifier or Trust Mark type appears as a path
+        segment, it MUST be percent-encoded as a single segment per
+        <span>[<a href="#RFC3986" class="cite xref">RFC3986</a>]</span>. Clients MUST encode the entire
+        identifier, including scheme, <code>:</code>, <code>/</code>, and
+        <code>?</code>. Servers MUST decode exactly one path segment.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<span id="name-percent-encoded-subordinate"></span><figure id="figure-2">
+        <div class="alignLeft art-http-message art-text artwork" id="section-7-4.1">
+<pre>
+GET /admin/v1/subordinates/https%3A%2F%2Fop.example.org
+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-percent-encoded-subordinate" class="selfRef">Percent-encoded subordinate path</a>
+        </figcaption></figure>
+<p id="section-7-5">
+        Servers MAY also accept an opaque server-assigned
+        <code>id</code> as an alias. If they do, the Admin Document MUST
+        still include the <code>entity_id</code> member, and listing
+        responses MUST include both identifiers.<a href="#section-7-5" class="pilcrow">¶</a></p>
+<p id="section-7-6">
+        JSON Web Key <code>kid</code> values used as path segments MUST be
+        percent-encoded.<a href="#section-7-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="auth">
+<section id="section-8">
+      <h2 id="name-authentication-and-transpor">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-authentication-and-transpor" class="section-name selfRef">Authentication and Transport</a>
+      </h2>
+<p id="section-8-1">
+        The Administration API MUST be served over HTTPS
+        <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>. Servers and clients MUST verify
+        TLS server identity as specified in
+        <span>[<a href="#RFC9525" class="cite xref">RFC9525</a>]</span>.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">
+        Every request except <code>OPTIONS</code> CORS preflight (if
+        offered) MUST be authenticated. This specification does not
+        mandate a single authentication scheme. Servers MUST support at
+        least one of:<a href="#section-8-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-8-3.1">
+          OAuth 2.0 Bearer tokens <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>
+          <span>[<a href="#RFC6750" class="cite xref">RFC6750</a>]</span>;<a href="#section-8-3.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-8-3.2">
+          HTTP Message Signatures <span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span> using a
+          Federation Entity Key, when the client is itself a
+          Federation Entity.<a href="#section-8-3.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-8-4">
+        Servers MAY additionally support mutual TLS or HTTP Basic
+        authentication for constrained deployments. Servers MUST NOT
+        accept unauthenticated mutating requests.<a href="#section-8-4" class="pilcrow">¶</a></p>
+<p id="section-8-5">
+        Authorization — which operators may create subordinates, rotate
+        keys, or issue Trust Marks — is out of scope. Deployments
+        SHOULD apply least-privilege roles and SHOULD record an audit
+        trail of mutating requests.<a href="#section-8-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="conventions">
+<section id="section-9">
+      <h2 id="name-common-conventions">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-common-conventions" class="section-name selfRef">Common Conventions</a>
+      </h2>
+<section id="section-9.1">
+        <h3 id="name-media-types">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-media-types" class="section-name selfRef">Media Types</a>
+        </h3>
+<p id="section-9.1-1">Unless a section specifies otherwise:<a href="#section-9.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9.1-2.1">
+            Request and response bodies use
+            <code>application/json</code> <span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span>.<a href="#section-9.1-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.1-2.2">
+            <code>PATCH</code> requests use
+            <code>application/merge-patch+json</code>
+            <span>[<a href="#RFC7396" class="cite xref">RFC7396</a>]</span>.<a href="#section-9.1-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.1-2.3">
+            Signed Entity Statements are returned as
+            <code>application/entity-statement+jwt</code>
+            <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>.<a href="#section-9.1-2.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.1-2.4">
+            Signed Trust Marks are returned as
+            <code>application/trust-mark+jwt</code>
+            <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>.<a href="#section-9.1-2.4" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.1-2.5">
+            Errors use <code>application/problem+json</code>
+            <span>[<a href="#RFC9457" class="cite xref">RFC9457</a>]</span> (<a href="#errors" class="auto internal xref">Section 15</a>).<a href="#section-9.1-2.5" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-9.1-3">
+          Except in JSON Merge Patch request bodies
+          (<span>[<a href="#RFC7396" class="cite xref">RFC7396</a>]</span>), Admin Documents, Key Documents,
+          list responses, and error bodies MUST NOT use the JSON value
+          <code>null</code>. A member that does not apply is omitted. This
+          matches the prohibition on <code>null</code> in Entity metadata
+          (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 5).<a href="#section-9.1-3" class="pilcrow">¶</a></p>
+</section>
+<div id="admin-members">
+<section id="section-9.2">
+        <h3 id="name-administration-only-members">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-administration-only-members" class="section-name selfRef">Administration-Only Members</a>
+        </h3>
+<p id="section-9.2-1">
+          Admin Documents MAY contain the following members in addition
+          to the OpenID Federation claims of the corresponding
+          artifact. These members MUST NOT appear in published Entity
+          Statements or Trust Marks.<a href="#section-9.2-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlNewline" id="section-9.2-2">
+          <dt id="section-9.2-2.1">entity_id (string):</dt>
+          <dd style="margin-left: 1.5em" id="section-9.2-2.2">
+            The Entity Identifier. REQUIRED on Subordinate and Trust
+            Mark subject documents. On the Entity Configuration
+            document it equals the node's Entity Identifier.<a href="#section-9.2-2.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.2-2.3">status (string):</dt>
+          <dd style="margin-left: 1.5em" id="section-9.2-2.4">
+            For subordinates and Trust Mark grants: one of
+            <code>pending</code>, <code>active</code>, <code>suspended</code>,
+            or <code>revoked</code>. Default <code>active</code>. For keys:
+            one of <code>active</code>, <code>retiring</code>, or
+            <code>revoked</code>. See <a href="#status" class="auto internal xref">Section 9.3</a>.<a href="#section-9.2-2.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.2-2.5">lifetime (number):</dt>
+          <dd style="margin-left: 1.5em" id="section-9.2-2.6">
+            Suggested lifetime in seconds used by the server when
+            computing the <code>exp</code> claim of the next signed
+            artifact. If omitted, the server uses a locally configured
+            default.<a href="#section-9.2-2.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.2-2.7">updated_at (number):</dt>
+          <dd style="margin-left: 1.5em" id="section-9.2-2.8">
+            Seconds since the epoch at which the Admin Document was
+            last written. Assigned by the server. Clients MUST ignore
+            this member on write.<a href="#section-9.2-2.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.2-2.9">etag (string):</dt>
+          <dd style="margin-left: 1.5em" id="section-9.2-2.10">
+            Opaque revision tag. Assigned by the server. Clients MUST
+            ignore this member on write and SHOULD send it as
+            <code>If-Match</code> on subsequent writes.<a href="#section-9.2-2.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-9.2-3">
+          Unknown members that are not OpenID Federation claims and
+          are not defined here MUST be ignored on read and MUST be
+          preserved across <code>PATCH</code> if the server stored them,
+          unless the patch sets the member to <code>null</code>.<a href="#section-9.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="status">
+<section id="section-9.3">
+        <h3 id="name-status-and-publication">
+<a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-status-and-publication" class="section-name selfRef">Status and Publication</a>
+        </h3>
+<p id="section-9.3-1">
+          <code>status</code> controls Protocol Plane visibility. A
+          Subordinate Statement or Trust Mark MUST NOT be published
+          until live verification has succeeded
+          (<a href="#live-verify" class="auto internal xref">Section 9.8</a>).<a href="#section-9.3-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlNewline" id="section-9.3-2">
+          <dt id="section-9.3-2.1">pending:</dt>
+          <dd style="margin-left: 1.5em" id="section-9.3-2.2">
+            Bootstrap state for subordinates and Trust Mark grants
+            when the subject is not yet online. The configuration is
+            retained. The object MUST NOT be published. Keys do not
+            use <code>pending</code>.<a href="#section-9.3-2.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.3-2.3">active:</dt>
+          <dd style="margin-left: 1.5em" id="section-9.3-2.4">
+            The object is published. Subordinates appear in
+            <code>federation_list_endpoint</code> and are returned by
+            <code>federation_fetch_endpoint</code>. Trust Marks are issued
+            and validate at
+            <code>federation_trust_mark_status_endpoint</code>. Keys with
+            <code>active</code> status are eligible for signing and appear
+            in the published <code>jwks</code>.<a href="#section-9.3-2.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.3-2.5">suspended:</dt>
+          <dd style="margin-left: 1.5em" id="section-9.3-2.6">
+            The configuration is retained. The object MUST NOT be
+            published on the Protocol Plane. Fetch and list behave as
+            if the object did not exist. A later transition to
+            <code>active</code> republishes it after live verification.<a href="#section-9.3-2.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-9.3-2.7">revoked:</dt>
+          <dd style="margin-left: 1.5em" id="section-9.3-2.8">
+            Terminal state. The object MUST NOT be published. A
+            subsequent <code>PUT</code> or <code>POST</code> with the same
+            identifier is a new object, not a resurrection of the
+            revoked one. Servers MAY retain revoked records for audit.<a href="#section-9.3-2.8" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<span id="name-allowed-status-transitions"></span><figure id="figure-3">
+          <div class="alignLeft art-ascii-art art-text artwork" id="section-9.3-3.1">
+<pre>
+  pending --&gt; active &lt;--&gt; suspended
+     |          |            |
+     +------&gt; revoked &lt;------+
+</pre>
+</div>
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<a href="#name-allowed-status-transitions" class="selfRef">Allowed status transitions</a>
+          </figcaption></figure>
+<p id="section-9.3-4">
+          <code>pending</code> and <code>suspended</code> MAY transition to
+          <code>active</code> only after live verification succeeds.
+          <code>revoked</code> MUST NOT return to <code>pending</code>,
+          <code>active</code>, or <code>suspended</code>. <code>DELETE</code> is
+          equivalent to transitioning to <code>revoked</code> and then
+          removing the record from ordinary list results. Servers MAY
+          keep <code>pending</code> or revoked objects visible in list
+          results when the client passes the corresponding
+          <code>status</code> query.<a href="#section-9.3-4" class="pilcrow">¶</a></p>
+<p id="section-9.3-5">
+          OpenID Federation 1.0 does not define a revocation protocol
+          (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11.4). Status is
+          an administration control that causes the node to stop
+          publishing the corresponding artifact so that Trust Chains
+          expire or fail to refresh.<a href="#section-9.3-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-9.4">
+        <h3 id="name-concurrency">
+<a href="#section-9.4" class="section-number selfRef">9.4. </a><a href="#name-concurrency" class="section-name selfRef">Concurrency</a>
+        </h3>
+<p id="section-9.4-1">
+          Servers MUST return an <code>ETag</code> header on every
+          successful GET, PUT, POST, and PATCH of an Admin Document.
+          Clients SHOULD send <code>If-Match</code> on PUT, PATCH, and
+          DELETE. If <code>If-Match</code> does not match the current
+          revision, the server MUST return
+          <code>412 Precondition Failed</code>.<a href="#section-9.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-9.5">
+        <h3 id="name-pagination-and-filtering">
+<a href="#section-9.5" class="section-number selfRef">9.5. </a><a href="#name-pagination-and-filtering" class="section-name selfRef">Pagination and Filtering</a>
+        </h3>
+<p id="section-9.5-1">List endpoints return:<a href="#section-9.5-1" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-9.5-2">
+<pre>{
+  "items": [
+    {
+      "entity_id": "https://op.example.org",
+      "status": "active"
+    }
+  ],
+  "next": "LjI"
+}</pre><a href="#section-9.5-2" class="pilcrow">¶</a>
+</div>
+<p id="section-9.5-3">
+          <code>limit</code> (query, positive integer) is OPTIONAL.
+          Servers MUST honor values up to an implementation-defined
+          maximum and MUST NOT return more items than requested.
+          <code>cursor</code> (query, string) is OPTIONAL and continues a
+          previous page. When no further page exists, the
+          <code>next</code> member is omitted.<a href="#section-9.5-3" class="pilcrow">¶</a></p>
+<p id="section-9.5-4">List endpoints MAY support:<a href="#section-9.5-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9.5-5.1">
+            <code>status</code> — filter by administration status;<a href="#section-9.5-5.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.5-5.2">
+            <code>entity_type</code> — filter subordinates whose
+            <code>metadata</code> contains that Entity Type Identifier;<a href="#section-9.5-5.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.5-5.3">
+            <code>q</code> — implementation-defined substring match on
+            <code>entity_id</code>.<a href="#section-9.5-5.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+</section>
+<section id="section-9.6">
+        <h3 id="name-json-merge-patch">
+<a href="#section-9.6" class="section-number selfRef">9.6. </a><a href="#name-json-merge-patch" class="section-name selfRef">JSON Merge Patch</a>
+        </h3>
+<p id="section-9.6-1">
+          <code>PATCH</code> uses JSON Merge Patch
+          <span>[<a href="#RFC7396" class="cite xref">RFC7396</a>]</span>. A member set to <code>null</code> is
+          deleted. Arrays are replaced, not merged. To change one
+          element of <code>authority_hints</code> or <code>trust_marks</code>,
+          the client sends the complete replacement array.<a href="#section-9.6-1" class="pilcrow">¶</a></p>
+<p id="section-9.6-2">
+          OpenID Federation objects such as <code>metadata</code>,
+          <code>metadata_policy</code>, and <code>constraints</code> are JSON
+          objects and therefore merge recursively. This is the intended
+          way to change a single metadata parameter or a single policy
+          operator.<a href="#section-9.6-2" class="pilcrow">¶</a></p>
+</section>
+<div id="federation-validation">
+<section id="section-9.7">
+        <h3 id="name-validation-against-openid-f">
+<a href="#section-9.7" class="section-number selfRef">9.7. </a><a href="#name-validation-against-openid-f" class="section-name selfRef">Validation Against OpenID Federation</a>
+        </h3>
+<p id="section-9.7-1">
+          On every write of an Admin Document the server MUST validate
+          that the OpenID Federation claims would produce a
+          syntactically valid artifact under
+          <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>:<a href="#section-9.7-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9.7-2.1">
+            Entity Configuration writes: claims in Sections 3.1.1 and
+            3.1.2.<a href="#section-9.7-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.7-2.2">
+            Subordinate writes: claims in Sections 3.1.1 and 3.1.3,
+            including <code>metadata_policy</code> (Section 6.1) and
+            <code>constraints</code> (Section 6.2).<a href="#section-9.7-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.7-2.3">Trust Mark writes: claims in Section 7.1.<a href="#section-9.7-2.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-9.7-3">
+          The server MUST reject writes that violate those rules with
+          <code>400</code> and problem type
+          <code>invalid_federation_claim</code>
+          (<a href="#errors" class="auto internal xref">Section 15</a>). The server MUST NOT accept
+          <code>iss</code> or <code>sub</code> values that conflict with the
+          node's Entity Identifier or the subordinate's
+          <code>entity_id</code>. The server assigns <code>iss</code>,
+          <code>sub</code>, <code>iat</code>, and <code>exp</code> when it signs.<a href="#section-9.7-3" class="pilcrow">¶</a></p>
+<p id="section-9.7-4">
+          The server MUST reject a Leaf configuration that includes
+          <code>federation_fetch_endpoint</code> or
+          <code>federation_list_endpoint</code>, and MUST reject a Superior
+          configuration that omits them, consistent with Section 5.1.1
+          of <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>.<a href="#section-9.7-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="live-verify">
+<section id="section-9.8">
+        <h3 id="name-live-verification-before-pu">
+<a href="#section-9.8" class="section-number selfRef">9.8. </a><a href="#name-live-verification-before-pu" class="section-name selfRef">Live Verification Before Publication</a>
+        </h3>
+<p id="section-9.8-1">
+          Claim validation (<a href="#federation-validation" class="auto internal xref">Section 9.7</a>) is not
+          enough to add another Entity to the federation. A write
+          that would publish a Subordinate Statement or issue a Trust
+          Mark MUST also live-check the subject before the Protocol
+          Plane changes. Keys are local to the node: generate and
+          import validate the public JWK and MUST NOT publish private
+          material; they have no remote subject to fetch.<a href="#section-9.8-1" class="pilcrow">¶</a></p>
+<p id="section-9.8-2">
+          The server MUST perform live verification when any of the
+          following holds:<a href="#section-9.8-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9.8-3.1">
+            The resulting <code>status</code> is <code>active</code> and the
+            object was not already <code>active</code> (create, or
+            transition from <code>pending</code> or <code>suspended</code>).<a href="#section-9.8-3.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.8-3.2">
+            The resulting <code>status</code> is <code>active</code> and the
+            write changes a subordinate's <code>entity_id</code> or
+            <code>jwks</code>.<a href="#section-9.8-3.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-9.8-3.3">
+            A Trust Mark grant is created or replaced with resulting
+            <code>status</code> <code>active</code>.<a href="#section-9.8-3.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-9.8-4">
+          A metadata-only change to an already-active subordinate
+          does not require a new live check. Claim validation still
+          applies.<a href="#section-9.8-4" class="pilcrow">¶</a></p>
+<p id="section-9.8-5">
+          Subordinate live verification: the server MUST fetch the
+          subject's Entity Configuration and verify that the
+          presented <code>jwks</code> matches the subject's Federation
+          Entity Keys and that the node's Entity Identifier appears
+          in the subject's <code>authority_hints</code>.
+          <code>naming_constraints</code> and
+          <code>allowed_entity_types</code> MUST still be applied when
+          present.<a href="#section-9.8-5" class="pilcrow">¶</a></p>
+<p id="section-9.8-6">
+          Trust Mark grant live verification: the server MUST verify
+          that a Trust Chain to the subject can be constructed under
+          at least one Trust Anchor this node trusts.<a href="#section-9.8-6" class="pilcrow">¶</a></p>
+<p id="section-9.8-7">
+          On failure, including when the subject cannot be reached,
+          the server MUST return <code>422</code> with problem type
+          <code>subject_mismatch</code> and MUST NOT publish or replace
+          the Protocol Plane artifact. A stored
+          <code>pending</code> or <code>suspended</code> document is left
+          unchanged.<a href="#section-9.8-7" class="pilcrow">¶</a></p>
+<p id="section-9.8-8">
+          Query parameter <code>verify</code> and body member
+          <code>verify</code> have the same meaning. They default to
+          <code>true</code>. If both are present they MUST agree.
+          <code>verify=false</code> is accepted only when the resulting
+          <code>status</code> is not <code>active</code>; otherwise the
+          server MUST return <code>400</code> with problem type
+          <code>invalid_request</code>.<a href="#section-9.8-8" class="pilcrow">¶</a></p>
+<p id="section-9.8-9">
+          If the subject is not yet online, the operator writes
+          <code>status</code> <code>pending</code>. The document is stored
+          and MUST NOT be published. <code>jwks</code> MAY be omitted
+          while pending and is REQUIRED when the subordinate becomes
+          <code>active</code>. The later transition to <code>active</code>
+          MUST live-verify.<a href="#section-9.8-9" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="node">
+<section id="section-10">
+      <h2 id="name-node-resource">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-node-resource" class="section-name selfRef">Node Resource</a>
+      </h2>
+<section id="section-10.1">
+        <h3 id="name-get-base">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-get-base" class="section-name selfRef">GET {base}</a>
+        </h3>
+<p id="section-10.1-1">Returns the node's identity and capabilities.<a href="#section-10.1-1" class="pilcrow">¶</a></p>
+<p id="section-10.1-2">Response <code>200</code>:<a href="#section-10.1-2" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-10.1-3">
+<pre>{
+  "entity_id": "https://ta.example.org",
+  "roles": ["trust_anchor", "trust_mark_issuer"],
+  "base": "/admin/v1",
+  "spec": "draft-kodden-oidfed-admin-00",
+  "signing_kid": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs",
+  "implementation": {
+    "name": "example-node",
+    "version": "1.4.2"
+  },
+  "capabilities": {
+    "keys": ["list", "create", "rotate", "delete"],
+    "configuration": ["read", "replace", "patch"],
+    "subordinates": ["list", "create", "read", "replace",
+                     "patch", "delete", "status", "statement"],
+    "trust_marks": ["list", "create", "read", "replace",
+                    "delete", "grant", "status", "token"]
+  }
+}</pre><a href="#section-10.1-3" class="pilcrow">¶</a>
+</div>
+<p id="section-10.1-4">
+          <code>roles</code> MUST be consistent with the Entity Types
+          present in the published Entity Configuration.
+          <code>capabilities</code> lists the operations the server
+          implements for each resource. Clients MUST treat a missing
+          resource key as "not implemented".<a href="#section-10.1-4" class="pilcrow">¶</a></p>
+<p id="section-10.1-5">
+          <code>GET {base}</code> is the capability discovery document.
+          There is no separate <code>/capabilities</code> resource.<a href="#section-10.1-5" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<div id="keys">
+<section id="section-11">
+      <h2 id="name-federation-entity-keys">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-federation-entity-keys" class="section-name selfRef">Federation Entity Keys</a>
+      </h2>
+<p id="section-11-1">
+        Federation Entity Keys are the keys whose public halves appear
+        in the <code>jwks</code> claim of the node's Entity Configuration
+        as a JSON Web Key Set <span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> and that sign
+        Entity Statements and Trust Marks as JSON Web Signatures
+        <span>[<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>
+        (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Sections 3.1.1 and 7).
+        Entity Statements and Trust Marks are JWTs
+        <span>[<a href="#RFC7519" class="cite xref">RFC7519</a>]</span>.
+        Protocol keys carried under Entity Type metadata are not
+        managed here; they are ordinary members of <code>metadata</code>.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<section id="section-11.1">
+        <h3 id="name-key-document">
+<a href="#section-11.1" class="section-number selfRef">11.1. </a><a href="#name-key-document" class="section-name selfRef">Key Document</a>
+        </h3>
+<div class="lang-json sourcecode" id="section-11.1-1">
+<pre>{
+  "kid": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs",
+  "status": "active",
+  "signing": true,
+  "alg": "ES256",
+  "kty": "EC",
+  "public_jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "kid": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs",
+    "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+    "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+  },
+  "created_at": 1756454400
+}</pre><a href="#section-11.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-11.1-2">
+          <code>kid</code> SHOULD be the JWK Thumbprint using SHA-256
+          <span>[<a href="#RFC7638" class="cite xref">RFC7638</a>]</span>, as recommended by
+          <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>. <code>public_jwk</code> MUST
+          contain only public members. Private key material MUST NOT
+          appear in any Administration API response.
+          <code>not_after</code> is an OPTIONAL expiration time in
+          seconds since the epoch. If the key does not expire, the
+          member is omitted.<a href="#section-11.1-2" class="pilcrow">¶</a></p>
+<p id="section-11.1-3">
+          <code>status</code> for keys is <code>active</code>,
+          <code>retiring</code>, or <code>revoked</code>:<a href="#section-11.1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-11.1-4.1">
+            <code>active</code> — present in the published <code>jwks</code>;
+            eligible to become the signing key.<a href="#section-11.1-4.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-11.1-4.2">
+            <code>retiring</code> — present in the published
+            <code>jwks</code>; MUST NOT be newly selected as the signing
+            key. It MAY remain the signing key until a rollover
+            switch completes (<a href="#rotate" class="auto internal xref">Section 11.6</a>). Used during
+            rollover (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11.2).<a href="#section-11.1-4.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-11.1-4.3">
+            <code>revoked</code> — absent from the current <code>jwks</code>;
+            MAY appear at
+            <code>federation_historical_keys_endpoint</code>.<a href="#section-11.1-4.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-11.1-5">
+          Exactly one key is the node's signing key at any time, or
+          none if no signing-capable key exists. <code>signing</code> is
+          <code>true</code> on that Key Document. The Node document's
+          <code>signing_kid</code> is that key's <code>kid</code>, and is
+          omitted when none exists.<a href="#section-11.1-5" class="pilcrow">¶</a></p>
+<p id="section-11.1-6">
+          If several keys are <code>active</code> and signing-capable, the
+          server MUST choose exactly one as the signing key. It is
+          RECOMMENDED that this be the most recently created such key.
+          Clients MUST read <code>signing_kid</code> or <code>signing</code>
+          rather than inferring from <code>status</code> alone.<a href="#section-11.1-6" class="pilcrow">¶</a></p>
+</section>
+<section id="section-11.2">
+        <h3 id="name-get-base-keys">
+<a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-get-base-keys" class="section-name selfRef">GET {base}/keys</a>
+        </h3>
+<p id="section-11.2-1">
+          Returns a page of Key Documents. Query <code>status</code> MAY
+          filter the list.<a href="#section-11.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-11.3">
+        <h3 id="name-post-base-keys">
+<a href="#section-11.3" class="section-number selfRef">11.3. </a><a href="#name-post-base-keys" class="section-name selfRef">POST {base}/keys</a>
+        </h3>
+<p id="section-11.3-1">
+          Creates a key. The request is one of two shapes. Generate
+          (server holds the private key):<a href="#section-11.3-1" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-11.3-2">
+<pre>{
+  "generate": {
+    "kty": "EC",
+    "crv": "P-256",
+    "alg": "ES256"
+  }
+}</pre><a href="#section-11.3-2" class="pilcrow">¶</a>
+</div>
+<p id="section-11.3-3">
+          Import (private key is held elsewhere; only the public JWK
+          is registered):<a href="#section-11.3-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-11.3-4">
+<pre>{
+  "import": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "...",
+    "y": "...",
+    "alg": "ES256"
+  }
+}</pre><a href="#section-11.3-4" class="pilcrow">¶</a>
+</div>
+<p id="section-11.3-5">
+          Response <code>201</code> with the Key Document and a
+          <code>Location</code> header. The new public JWK MUST appear in
+          the next published Entity Configuration <code>jwks</code>.<a href="#section-11.3-5" class="pilcrow">¶</a></p>
+<p id="section-11.3-6">
+          A newly created key that the server can sign with becomes
+          the signing key if none exists; otherwise it is
+          <code>active</code> with <code>signing</code> false. If the node
+          has no signing-capable <code>active</code> key after this
+          request, the server MUST still accept an import, but
+          requests that require a signature MUST return <code>409</code>
+          with problem type <code>not_initialized</code> until a signing
+          key is available.<a href="#section-11.3-6" class="pilcrow">¶</a></p>
+</section>
+<section id="section-11.4">
+        <h3 id="name-get-base-keys-kid">
+<a href="#section-11.4" class="section-number selfRef">11.4. </a><a href="#name-get-base-keys-kid" class="section-name selfRef">GET {base}/keys/{kid}</a>
+        </h3>
+<p id="section-11.4-1">Returns the Key Document. <code>404</code> if unknown.<a href="#section-11.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-11.5">
+        <h3 id="name-delete-base-keys-kid">
+<a href="#section-11.5" class="section-number selfRef">11.5. </a><a href="#name-delete-base-keys-kid" class="section-name selfRef">DELETE {base}/keys/{kid}</a>
+        </h3>
+<p id="section-11.5-1">
+          Transitions the key to <code>revoked</code> and removes it from
+          the published <code>jwks</code>. The server MUST reject the
+          request with <code>409</code> and problem type
+          <code>last_signing_key</code> if this is the last
+          <code>active</code> or <code>retiring</code> key that can sign.<a href="#section-11.5-1" class="pilcrow">¶</a></p>
+<p id="section-11.5-2">
+          If the deleted key was the signing key and another
+          signing-capable <code>active</code> key exists, the server MUST
+          select a replacement (RECOMMENDED: the most recently
+          created) and update <code>signing_kid</code>.<a href="#section-11.5-2" class="pilcrow">¶</a></p>
+</section>
+<div id="rotate">
+<section id="section-11.6">
+        <h3 id="name-post-base-keys-kid-rotate">
+<a href="#section-11.6" class="section-number selfRef">11.6. </a><a href="#name-post-base-keys-kid-rotate" class="section-name selfRef">POST {base}/keys/{kid}/rotate</a>
+        </h3>
+<p id="section-11.6-1">
+          Performs a Federation key rollover for <code>{kid}</code> as
+          specified in <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11:<a href="#section-11.6-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-11.6-2">
+          <li id="section-11.6-2.1">
+            Generate or import a new key (request body is the same as
+            <code>POST {base}/keys</code>).<a href="#section-11.6-2.1" class="pilcrow">¶</a>
+</li>
+          <li id="section-11.6-2.2">
+            Add the new key to the published <code>jwks</code> with
+            <code>status=active</code>.<a href="#section-11.6-2.2" class="pilcrow">¶</a>
+</li>
+          <li id="section-11.6-2.3">
+            Set the old key's <code>status</code> to <code>retiring</code>.<a href="#section-11.6-2.3" class="pilcrow">¶</a>
+</li>
+          <li id="section-11.6-2.4">
+            The old key remains the signing key (<code>signing</code>
+            true, <code>status</code> retiring) until an OPTIONAL
+            <code>switch_after</code> (seconds) elapses, or until the
+            server applies a local switch if <code>switch_after</code> is
+            omitted or zero. After the switch the new key has
+            <code>signing</code> true and the old key is
+            <code>retiring</code> with <code>signing</code> false. The client
+            MAY later <code>DELETE</code> the old key.<a href="#section-11.6-2.4" class="pilcrow">¶</a>
+</li>
+        </ol>
+<div class="lang-json sourcecode" id="section-11.6-3">
+<pre>{
+  "generate": { "kty": "EC", "crv": "P-256", "alg": "ES256" },
+  "switch_after": 86400
+}</pre><a href="#section-11.6-3" class="pilcrow">¶</a>
+</div>
+<p id="section-11.6-4">
+          Response <code>201</code> with the new Key Document. The old key
+          remains addressable at its original <code>{kid}</code>.<a href="#section-11.6-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="configuration">
+<section id="section-12">
+      <h2 id="name-entity-configuration">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-entity-configuration" class="section-name selfRef">Entity Configuration</a>
+      </h2>
+<p id="section-12-1">
+        The Entity Configuration Admin Document is the
+        operator-editable content of the node's self-signed Entity
+        Statement. The server supplies <code>iss</code>, <code>sub</code>,
+        <code>iat</code>, <code>exp</code>, and <code>jwks</code> when it signs.
+        The operator supplies the remaining Entity Configuration
+        claims.<a href="#section-12-1" class="pilcrow">¶</a></p>
+<section id="section-12.1">
+        <h3 id="name-configuration-document">
+<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-configuration-document" class="section-name selfRef">Configuration Document</a>
+        </h3>
+<div class="lang-json sourcecode" id="section-12.1-1">
+<pre>{
+  "entity_id": "https://ta.example.org",
+  "lifetime": 86400,
+  "authority_hints": [],
+  "metadata": {
+    "federation_entity": {
+      "organization_name": "Example Trust Anchor",
+      "federation_fetch_endpoint": "https://ta.example.org/fetch",
+      "federation_list_endpoint": "https://ta.example.org/list",
+      "federation_trust_mark_status_endpoint":
+        "https://ta.example.org/trust-mark-status"
+    }
+  },
+  "trust_marks": [],
+  "trust_mark_issuers": {
+    "https://ta.example.org/marks/research": [
+      "https://ta.example.org"
+    ]
+  },
+  "trust_mark_owners": {}
+}</pre><a href="#section-12.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-12.1-2">
+          Members <code>authority_hints</code>,
+          <code>trust_anchor_hints</code>, <code>metadata</code>,
+          <code>trust_marks</code>, <code>trust_mark_issuers</code>,
+          <code>trust_mark_owners</code>, and <code>crit</code> have the
+          meanings and constraints of
+          <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Sections 3.1.1 and 3.1.2.<a href="#section-12.1-2" class="pilcrow">¶</a></p>
+<p id="section-12.1-3">
+          <code>trust_marks</code> lists Trust Marks the node holds about
+          itself. The server MUST copy these objects unchanged into
+          the published Entity Configuration. It MUST NOT resign
+          another issuer's Trust Mark.<a href="#section-12.1-3" class="pilcrow">¶</a></p>
+<p id="section-12.1-4">
+          <code>trust_mark_issuers</code> and <code>trust_mark_owners</code>
+          are meaningful only on a Trust Anchor. Servers MUST reject
+          them on a node whose roles do not include
+          <code>trust_anchor</code>.<a href="#section-12.1-4" class="pilcrow">¶</a></p>
+<p id="section-12.1-5">
+          A Leaf or Intermediate MUST include a non-empty
+          <code>authority_hints</code> array. A Trust Anchor with no
+          Superior MUST omit <code>authority_hints</code> from the
+          published Entity Configuration.<a href="#section-12.1-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-12.2">
+        <h3 id="name-get-base-configuration">
+<a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-get-base-configuration" class="section-name selfRef">GET {base}/configuration</a>
+        </h3>
+<p id="section-12.2-1">Returns the Configuration Document.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-12.3">
+        <h3 id="name-put-base-configuration">
+<a href="#section-12.3" class="section-number selfRef">12.3. </a><a href="#name-put-base-configuration" class="section-name selfRef">PUT {base}/configuration</a>
+        </h3>
+<p id="section-12.3-1">
+          Replaces the Configuration Document. Omitted optional
+          members are cleared. Response <code>200</code>. The server MUST
+          NOT allow <code>entity_id</code> to change after initialization
+          (<a href="#bootstrap" class="auto internal xref">Section 4</a>). If <code>entity_id</code> is not
+          yet set, this request MAY establish it.<a href="#section-12.3-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-12.4">
+        <h3 id="name-patch-base-configuration">
+<a href="#section-12.4" class="section-number selfRef">12.4. </a><a href="#name-patch-base-configuration" class="section-name selfRef">PATCH {base}/configuration</a>
+        </h3>
+<p id="section-12.4-1">Merge-patches the Configuration Document. Response <code>200</code>.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-12.5">
+        <h3 id="name-get-base-configuration-stat">
+<a href="#section-12.5" class="section-number selfRef">12.5. </a><a href="#name-get-base-configuration-stat" class="section-name selfRef">GET {base}/configuration/statement</a>
+        </h3>
+<p id="section-12.5-1">
+          Returns the currently published Entity Configuration JWT
+          with <code>Content-Type: application/entity-statement+jwt</code>.
+          This MUST be byte-for-byte the document served at
+          <code>/.well-known/openid-federation</code>.<a href="#section-12.5-1" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<div id="subordinates">
+<section id="section-13">
+      <h2 id="name-subordinates">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-subordinates" class="section-name selfRef">Subordinates</a>
+      </h2>
+<p id="section-13-1">
+        The Subordinates resource is implemented by Trust Anchors and
+        Intermediate Entities. Leaf nodes MUST return <code>404</code>
+        with problem type <code>unsupported_resource</code> for every path
+        under <code>{base}/subordinates</code>.<a href="#section-13-1" class="pilcrow">¶</a></p>
+<p id="section-13-2">
+        A Subordinate Admin Document is the operator-editable content
+        of the Subordinate Statement the node will sign about one
+        Immediate Subordinate.<a href="#section-13-2" class="pilcrow">¶</a></p>
+<section id="section-13.1">
+        <h3 id="name-subordinate-document">
+<a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-subordinate-document" class="section-name selfRef">Subordinate Document</a>
+        </h3>
+<div class="lang-json sourcecode" id="section-13.1-1">
+<pre>{
+  "entity_id": "https://op.example.org",
+  "status": "active",
+  "lifetime": 86400,
+  "jwks": {
+    "keys": [
+      {
+        "kty": "EC",
+        "crv": "P-256",
+        "kid": "op-fed-1",
+        "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+        "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+      }
+    ]
+  },
+  "metadata": {
+    "openid_provider": { "organization_name": "Example University" }
+  },
+  "metadata_policy": {
+    "openid_relying_party": {
+      "id_token_signed_response_alg": {
+        "default": "ES256",
+        "one_of": ["ES256", "ES384", "ES512"]
+      }
+    }
+  },
+  "constraints": {
+    "max_path_length": 1,
+    "naming_constraints": { "permitted": [".example.org"] },
+    "allowed_entity_types": [
+      "openid_provider",
+      "openid_relying_party"
+    ]
+  }
+}</pre><a href="#section-13.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-13.1-2">
+          <code>jwks</code> is REQUIRED for an <code>active</code> subordinate
+          and is the subject's Federation Entity Keys. It MAY be
+          omitted while <code>status</code> is <code>pending</code>. The
+          server assigns <code>iss</code>, <code>sub</code>, <code>iat</code>,
+          and <code>exp</code> when it signs. The server MAY add
+          <code>source_endpoint</code> set to its
+          <code>federation_fetch_endpoint</code>.<a href="#section-13.1-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-13.2">
+        <h3 id="name-get-base-subordinates">
+<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-get-base-subordinates" class="section-name selfRef">GET {base}/subordinates</a>
+        </h3>
+<p id="section-13.2-1">
+          Returns a page of Subordinate Documents. Default filter is
+          <code>status=active</code>. Servers SHOULD omit <code>jwks</code>
+          from list items unless the client passes
+          <code>detail=full</code>.<a href="#section-13.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-13.3">
+        <h3 id="name-post-base-subordinates">
+<a href="#section-13.3" class="section-number selfRef">13.3. </a><a href="#name-post-base-subordinates" class="section-name selfRef">POST {base}/subordinates</a>
+        </h3>
+<p id="section-13.3-1">
+          Creates a subordinate. <code>entity_id</code> is REQUIRED.
+          Response <code>201</code>. If a non-revoked subordinate with
+          the same <code>entity_id</code> exists, the server MUST return
+          <code>409</code> with problem type <code>already_exists</code>.
+          Live verification (<a href="#live-verify" class="auto internal xref">Section 9.8</a>) applies.
+          To register a subject that is not yet online, set
+          <code>status</code> to <code>pending</code>.<a href="#section-13.3-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-13.4">
+        <h3 id="name-get-put-patch-delete-base-s">
+<a href="#section-13.4" class="section-number selfRef">13.4. </a><a href="#name-get-put-patch-delete-base-s" class="section-name selfRef">GET, PUT, PATCH, DELETE {base}/subordinates/{entity_id}</a>
+        </h3>
+<p id="section-13.4-1">
+          Read, replace, merge-patch, or revoke the Subordinate
+          Document. <code>PATCH</code> is the compact replacement for the
+          per-claim URLs used in <span>[<a href="#Sphereon.Admin" class="cite xref">Sphereon.Admin</a>]</span> and
+          <span>[<a href="#GEANT.Admin" class="cite xref">GEANT.Admin</a>]</span>. Replace and merge-patch
+          follow <a href="#live-verify" class="auto internal xref">Section 9.8</a>.<a href="#section-13.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-13.5">
+        <h3 id="name-put-base-subordinates-entit">
+<a href="#section-13.5" class="section-number selfRef">13.5. </a><a href="#name-put-base-subordinates-entit" class="section-name selfRef">PUT {base}/subordinates/{entity_id}/status</a>
+        </h3>
+<p id="section-13.5-1">
+          Sets <code>status</code> without a full document write. Body:
+          <code>{ "status": "suspended" }</code>. The server MUST enforce
+          <a href="#status" class="auto internal xref">Section 9.3</a>. A transition to <code>active</code>
+          MUST live-verify (<a href="#live-verify" class="auto internal xref">Section 9.8</a>).<a href="#section-13.5-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-13.6">
+        <h3 id="name-get-base-subordinates-entit">
+<a href="#section-13.6" class="section-number selfRef">13.6. </a><a href="#name-get-base-subordinates-entit" class="section-name selfRef">GET {base}/subordinates/{entity_id}/statement</a>
+        </h3>
+<p id="section-13.6-1">
+          Returns the currently published Subordinate Statement JWT.
+          This MUST be byte-for-byte the document the node's
+          <code>federation_fetch_endpoint</code> returns for that subject
+          when status is <code>active</code>. Otherwise <code>404</code> with
+          problem type <code>not_published</code>.<a href="#section-13.6-1" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<div id="trust-marks">
+<section id="section-14">
+      <h2 id="name-trust-marks">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-trust-marks" class="section-name selfRef">Trust Marks</a>
+      </h2>
+<p id="section-14-1">
+        The Trust Marks resource is implemented by Trust Mark Issuers.
+        Other nodes MUST return <code>404</code> with problem type
+        <code>unsupported_resource</code> for every path under
+        <code>{base}/trust-marks</code>.<a href="#section-14-1" class="pilcrow">¶</a></p>
+<p id="section-14-2">
+        This resource manages Trust Marks this node issues to
+        subjects. Recognition claims
+        (<code>trust_mark_issuers</code>, <code>trust_mark_owners</code>) and
+        Trust Marks this node holds about itself
+        (<code>trust_marks</code>) are Configuration Document members
+        (<a href="#configuration" class="auto internal xref">Section 12</a>).<a href="#section-14-2" class="pilcrow">¶</a></p>
+<section id="section-14.1">
+        <h3 id="name-issuance-document">
+<a href="#section-14.1" class="section-number selfRef">14.1. </a><a href="#name-issuance-document" class="section-name selfRef">Issuance Document</a>
+        </h3>
+<div class="lang-json sourcecode" id="section-14.1-1">
+<pre>{
+  "trust_mark_type": "https://ta.example.org/marks/research",
+  "lifetime": 31536000,
+  "logo_uri": "https://ta.example.org/marks/research.png",
+  "ref": "https://ta.example.org/marks/research/policy"
+}</pre><a href="#section-14.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-14.1-2">
+          <code>trust_mark_type</code> MUST be a collision-resistant
+          identifier as specified in
+          <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 7.1.
+          <code>logo_uri</code>, <code>ref</code>, and <code>delegation</code>
+          (when present) are copied into issued Trust Marks.<a href="#section-14.1-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-14.2">
+        <h3 id="name-subject-grant-document">
+<a href="#section-14.2" class="section-number selfRef">14.2. </a><a href="#name-subject-grant-document" class="section-name selfRef">Subject Grant Document</a>
+        </h3>
+<div class="lang-json sourcecode" id="section-14.2-1">
+<pre>{
+  "entity_id": "https://op.example.org",
+  "trust_mark_type": "https://ta.example.org/marks/research",
+  "status": "active",
+  "iat": 1756458000,
+  "exp": 1787994000
+}</pre><a href="#section-14.2-1" class="pilcrow">¶</a>
+</div>
+<p id="section-14.2-2">
+          When <code>status</code> is <code>active</code>, the node MUST issue
+          a Trust Mark JWT whose claims follow Section 7.1 of
+          <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, typed
+          <code>trust-mark+jwt</code>, and signed with a Federation
+          Entity Key. When <code>status</code> is <code>pending</code>,
+          <code>suspended</code>, or <code>revoked</code>,
+          <code>federation_trust_mark_status_endpoint</code> MUST report
+          the mark as inactive.<a href="#section-14.2-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-14.3">
+        <h3 id="name-collection-and-item-operati">
+<a href="#section-14.3" class="section-number selfRef">14.3. </a><a href="#name-collection-and-item-operati" class="section-name selfRef">Collection and Item Operations</a>
+        </h3>
+<p id="section-14.3-1">
+          <code>GET/POST {base}/trust-marks</code> lists and creates
+          Issuance Documents. <code>GET/PUT/DELETE
+          {base}/trust-marks/{type}</code> reads, replaces, or revokes
+          a type (revoking a type revokes every grant under it).<a href="#section-14.3-1" class="pilcrow">¶</a></p>
+<p id="section-14.3-2">
+          <code>GET {base}/trust-marks/{type}/subjects</code> lists
+          grants. <code>PUT .../subjects/{entity_id}</code> creates or
+          replaces a grant. <code>DELETE</code> revokes it.
+          <code>PUT .../status</code> sets grant status.
+          <code>GET .../token</code> returns the issued JWT with
+          <code>Content-Type: application/trust-mark+jwt</code> when the
+          grant is <code>active</code>.<a href="#section-14.3-2" class="pilcrow">¶</a></p>
+<p id="section-14.3-3">
+          Live verification (<a href="#live-verify" class="auto internal xref">Section 9.8</a>) applies to
+          grant create, replace, and a status transition to
+          <code>active</code>. To grant a mark to a subject that is not
+          yet online, set <code>status</code> to <code>pending</code>.<a href="#section-14.3-3" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<div id="errors">
+<section id="section-15">
+      <h2 id="name-errors">
+<a href="#section-15" class="section-number selfRef">15. </a><a href="#name-errors" class="section-name selfRef">Errors</a>
+      </h2>
+<p id="section-15-1">
+        Error responses MUST use HTTP status codes consistently with
+        <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span> and a <span>[<a href="#RFC9457" class="cite xref">RFC9457</a>]</span> body:<a href="#section-15-1" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-15-2">
+<pre>{
+  "type":
+    "urn:ietf:params:oidfed:admin:problem#invalid_federation_claim",
+  "title": "Invalid federation claim",
+  "status": 400,
+  "detail": "authority_hints must not be empty on a leaf node",
+  "pointer": "/authority_hints"
+}</pre><a href="#section-15-2" class="pilcrow">¶</a>
+</div>
+<p id="section-15-3">
+        <code>pointer</code> is an OPTIONAL JSON Pointer to the offending
+        member.<a href="#section-15-3" class="pilcrow">¶</a></p>
+<span id="name-problem-tokens"></span><div id="tab-errors">
+<table class="center" id="table-2">
+        <caption>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-problem-tokens" class="selfRef">Problem tokens</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Token</th>
+            <th class="text-left" rowspan="1" colspan="1">Status</th>
+            <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>invalid_request</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">400</td>
+            <td class="text-left" rowspan="1" colspan="1">Malformed JSON or missing required member</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>invalid_federation_claim</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">400</td>
+            <td class="text-left" rowspan="1" colspan="1">Claim violates <span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>unsupported_media_type</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">415</td>
+            <td class="text-left" rowspan="1" colspan="1">Wrong Content-Type</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>unauthorized</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">401</td>
+            <td class="text-left" rowspan="1" colspan="1">Missing or invalid authentication</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>forbidden</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">403</td>
+            <td class="text-left" rowspan="1" colspan="1">Authenticated but not permitted</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>not_found</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">404</td>
+            <td class="text-left" rowspan="1" colspan="1">Unknown resource or identifier</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>unsupported_resource</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">404</td>
+            <td class="text-left" rowspan="1" colspan="1">Resource not implemented for this node role</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>not_published</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">404</td>
+            <td class="text-left" rowspan="1" colspan="1">Configured but not currently published</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>already_exists</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">409</td>
+            <td class="text-left" rowspan="1" colspan="1">Identifier already in use</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>last_signing_key</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">409</td>
+            <td class="text-left" rowspan="1" colspan="1">Would remove the last usable signing key</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>not_initialized</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">409</td>
+            <td class="text-left" rowspan="1" colspan="1">Entity Identifier or signing key not yet set</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>conflict</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">409</td>
+            <td class="text-left" rowspan="1" colspan="1">Other conflicting state</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>precondition_failed</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">412</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>If-Match</code> did not match</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subject_mismatch</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">422</td>
+            <td class="text-left" rowspan="1" colspan="1">Live verification failed or subject unreachable</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>internal</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">500</td>
+            <td class="text-left" rowspan="1" colspan="1">Unspecified server failure</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-15-5">
+        The <code>type</code> URI is formed by appending <code>#</code> and
+        the token to <code>urn:ietf:params:oidfed:admin:problem</code>
+        (<a href="#iana" class="auto internal xref">Section 20</a>).<a href="#section-15-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="mapping">
+<section id="section-16">
+      <h2 id="name-relationship-to-openid-fede">
+<a href="#section-16" class="section-number selfRef">16. </a><a href="#name-relationship-to-openid-fede" class="section-name selfRef">Relationship to OpenID Federation 1.0</a>
+      </h2>
+<p id="section-16-1">
+        This section is normative regarding consistency and
+        informative regarding existing products.<a href="#section-16-1" class="pilcrow">¶</a></p>
+<span id="name-admin-resources-and-protoco"></span><div id="tab-mapping">
+<table class="center" id="table-3">
+        <caption>
+<a href="#table-3" class="selfRef">Table 3</a>:
+<a href="#name-admin-resources-and-protoco" class="selfRef">Admin resources and protocol artifacts</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Admin resource</th>
+            <th class="text-left" rowspan="1" colspan="1">Protocol artifact</th>
+            <th class="text-left" rowspan="1" colspan="1">OIDFed section</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Configuration</td>
+            <td class="text-left" rowspan="1" colspan="1">Entity Configuration JWT</td>
+            <td class="text-left" rowspan="1" colspan="1">3, 9</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Keys</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>jwks</code>; historical keys endpoint</td>
+            <td class="text-left" rowspan="1" colspan="1">3.1.1, 8.7, 11</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Subordinate</td>
+            <td class="text-left" rowspan="1" colspan="1">Subordinate Statement JWT from fetch</td>
+            <td class="text-left" rowspan="1" colspan="1">3, 8.1</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Subordinate list</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>federation_list_endpoint</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">8.2</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Trust Mark grant</td>
+            <td class="text-left" rowspan="1" colspan="1">Trust Mark JWT; status and list endpoints</td>
+            <td class="text-left" rowspan="1" colspan="1">7, 8.4–8.6</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_mark_issuers</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Claim on Trust Anchor Entity Configuration</td>
+            <td class="text-left" rowspan="1" colspan="1">3.1.2, 7</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>metadata_policy</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Claim on Subordinate Statement</td>
+            <td class="text-left" rowspan="1" colspan="1">6.1</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>constraints</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Claim on Subordinate Statement</td>
+            <td class="text-left" rowspan="1" colspan="1">6.2</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-16-3">
+        A node that implements this API MUST still implement the
+        Protocol Plane required by its roles. Implementing this API
+        does not satisfy any Protocol Plane requirement.<a href="#section-16-3" class="pilcrow">¶</a></p>
+<p id="section-16-4">
+        <span>[<a href="#Sphereon.Admin" class="cite xref">Sphereon.Admin</a>]</span>, <span>[<a href="#GEANT.Admin" class="cite xref">GEANT.Admin</a>]</span>,
+        and the OpenAPI contract shipped with
+        <span>[<a href="#Gateway.Admin" class="cite xref">Gateway.Admin</a>]</span> expose a large set of nested
+        resources that map onto the documents in this specification:
+        entity-configuration metadata, authority hints, and published
+        JWKS collapse to <a href="#configuration" class="auto internal xref">Section 12</a> plus
+        <a href="#keys" class="auto internal xref">Section 11</a>; per-subordinate metadata, policy,
+        constraints, and JWKS collapse to
+        <a href="#subordinates" class="auto internal xref">Section 13</a>; trust-mark types, issuance
+        specs, and subjects collapse to
+        <a href="#trust-marks" class="auto internal xref">Section 14</a>. Control-plane products such as
+        <span>[<a href="#SURF.OIDFed" class="cite xref">SURF.OIDFed</a>]</span> and
+        <span>[<a href="#Gateway.Admin" class="cite xref">Gateway.Admin</a>]</span> sit above this API.<a href="#section-16-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="deployment">
+<section id="section-17">
+      <h2 id="name-deployment-considerations">
+<a href="#section-17" class="section-number selfRef">17. </a><a href="#name-deployment-considerations" class="section-name selfRef">Deployment Considerations</a>
+      </h2>
+<p id="section-17-1">
+        The Administration API and the Protocol Plane MAY share an
+        origin or MAY use distinct origins. Distinct origins are
+        RECOMMENDED so that operator credentials never appear on the
+        host that federation participants contact.<a href="#section-17-1" class="pilcrow">¶</a></p>
+<p id="section-17-2">
+        When origins differ, the Entity Identifier remains the
+        Protocol Plane identifier. The Administration API base URL is
+        local configuration. It MUST NOT be published in Entity
+        Configuration metadata.<a href="#section-17-2" class="pilcrow">¶</a></p>
+<p id="section-17-3">
+        A control plane that manages several nodes MUST address each
+        Administration Server separately. This document does not
+        define a multi-node collection resource.<a href="#section-17-3" class="pilcrow">¶</a></p>
+<p id="section-17-4">
+        Servers SHOULD emit structured audit records for every
+        mutating request, as specified in
+        <a href="#security-audit" class="auto internal xref">Section 18.10</a>. This document does not
+        define an Administration API resource for querying or
+        managing those records.<a href="#section-17-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security">
+<section id="section-18">
+      <h2 id="name-security-considerations">
+<a href="#section-18" class="section-number selfRef">18. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-18-1">
+        The Administration API can change the trust fabric of a
+        federation. Compromise of Administration API credentials is
+        equivalent to compromise of the node's Federation Entity Keys
+        for the purpose of issuing statements the rest of the
+        federation will accept.<a href="#section-18-1" class="pilcrow">¶</a></p>
+<section id="section-18.1">
+        <h3 id="name-authentication-and-authoriz">
+<a href="#section-18.1" class="section-number selfRef">18.1. </a><a href="#name-authentication-and-authoriz" class="section-name selfRef">Authentication and Authorization</a>
+        </h3>
+<p id="section-18.1-1">
+          Unauthenticated access MUST NOT be permitted. Bearer tokens
+          MUST be sender-constrained or short-lived. Deployments
+          SHOULD use mutual TLS or demonstration of proof-of-possession
+          for operator credentials that can rotate keys or create
+          subordinates. Separating "read configuration", "manage
+          subordinates", "issue Trust Marks", and "rotate keys" is
+          RECOMMENDED.<a href="#section-18.1-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.2">
+        <h3 id="name-cross-origin-and-browser-cl">
+<a href="#section-18.2" class="section-number selfRef">18.2. </a><a href="#name-cross-origin-and-browser-cl" class="section-name selfRef">Cross-Origin and Browser Clients</a>
+        </h3>
+<p id="section-18.2-1">
+          If a browser-based operator interface is used, the
+          Administration Server is a confidential backend-for-frontend
+          concern. Browser clients MUST NOT be given long-lived
+          node-admin credentials. Servers that offer CORS for a
+          first-party UI MUST enumerate explicit origins and MUST NOT
+          use <code>*</code>.<a href="#section-18.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.3">
+        <h3 id="name-replay-and-session-theft">
+<a href="#section-18.3" class="section-number selfRef">18.3. </a><a href="#name-replay-and-session-theft" class="section-name selfRef">Replay and Session Theft</a>
+        </h3>
+<p id="section-18.3-1">
+          Bearer tokens that are not sender-constrained can be
+          replayed until they expire. Servers MUST reject expired
+          credentials. Clients SHOULD send <code>If-Match</code> on writes
+          (<a href="#conventions" class="auto internal xref">Section 9</a>); a replayed <code>PUT</code> or
+          <code>PATCH</code> whose <code>If-Match</code> no longer matches
+          MUST fail with <code>412</code>.<a href="#section-18.3-1" class="pilcrow">¶</a></p>
+<p id="section-18.3-2">
+          If a deployment authenticates operators with cookies or
+          other automatically attached credentials, it MUST implement
+          cross-site request forgery defenses (for example a
+          synchronized token or a custom request header that is not
+          sent cross-origin). This document specifies Bearer tokens.
+          Cookie sessions are not required and are NOT RECOMMENDED
+          for the Administration API.<a href="#section-18.3-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.4">
+        <h3 id="name-injection-into-the-protocol">
+<a href="#section-18.4" class="section-number selfRef">18.4. </a><a href="#name-injection-into-the-protocol" class="section-name selfRef">Injection into the Protocol Plane</a>
+        </h3>
+<p id="section-18.4-1">
+          Every written claim is copied into a signed JWT that third
+          parties will cache and apply as policy. Servers MUST treat
+          Admin Document fields as untrusted input: reject unexpected
+          types, reject <code>null</code> inside metadata objects
+          (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 5), enforce URI
+          syntax for Entity Identifiers and endpoints, and enforce
+          <code>https</code> for federation endpoint URLs.<a href="#section-18.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.5">
+        <h3 id="name-entity-identifier-spoofing">
+<a href="#section-18.5" class="section-number selfRef">18.5. </a><a href="#name-entity-identifier-spoofing" class="section-name selfRef">Entity Identifier Spoofing</a>
+        </h3>
+<p id="section-18.5-1">
+          A write that sets <code>entity_id</code> on a Subordinate
+          Document or a Trust Mark grant is an assertion that the
+          identified Entity is that subject. An Immediate Superior
+          that publishes a Subordinate Statement binds the subject's
+          Entity Identifier to the <code>jwks</code> in that document.
+          Live verification (<a href="#live-verify" class="auto internal xref">Section 9.8</a>) MUST
+          succeed before that binding is published.
+          <code>verify=false</code> MUST NOT result in an
+          <code>active</code> object. <code>pending</code> stores the
+          document without publishing it.<a href="#section-18.5-1" class="pilcrow">¶</a></p>
+<p id="section-18.5-2">
+          A successful live check only shows that the subject
+          currently publishes matching <code>jwks</code> and
+          <code>authority_hints</code>, or that a Trust Chain can be
+          built. It is not a proof of organizational control.
+          <code>naming_constraints</code> and
+          <code>allowed_entity_types</code> MUST still be applied when
+          present.<a href="#section-18.5-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.6">
+        <h3 id="name-key-management">
+<a href="#section-18.6" class="section-number selfRef">18.6. </a><a href="#name-key-management" class="section-name selfRef">Key Management</a>
+        </h3>
+<p id="section-18.6-1">
+          Private keys MUST NOT be exported through this API. Key
+          rollover MUST keep the retiring public key published long
+          enough for relying parties to refresh Entity Configurations
+          (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11.2). Deleting
+          the last signing key is rejected because it would freeze
+          the Protocol Plane.<a href="#section-18.6-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.7">
+        <h3 id="name-server-side-request-forgery">
+<a href="#section-18.7" class="section-number selfRef">18.7. </a><a href="#name-server-side-request-forgery" class="section-name selfRef">Server-Side Request Forgery</a>
+        </h3>
+<p id="section-18.7-1">
+          Live verification fetches a subject's Entity
+          Configuration. Servers MUST apply SSRF controls:
+          allow only <code>https</code>, deny private and link-local
+          addresses unless explicitly configured, cap redirect hops,
+          and cap response size.<a href="#section-18.7-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.8">
+        <h3 id="name-availability">
+<a href="#section-18.8" class="section-number selfRef">18.8. </a><a href="#name-availability" class="section-name selfRef">Availability</a>
+        </h3>
+<p id="section-18.8-1">
+          Servers SHOULD rate-limit mutating requests,
+          <code>verify</code> fetches, and expensive reads
+          (<code>detail=full</code> and unfiltered lists). A client that
+          can create subordinates or Trust Marks can otherwise exhaust
+          storage and signing capacity. Unbounded list responses and
+          repeated <code>verify</code> against slow or large Entity
+          Configurations are denial-of-service vectors even for
+          authenticated readers. Pagination
+          (<a href="#conventions" class="auto internal xref">Section 9</a>) is not optional for large
+          collections if the server cannot bound the result set.<a href="#section-18.8-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-18.9">
+        <h3 id="name-residual-trust-after-revoke">
+<a href="#section-18.9" class="section-number selfRef">18.9. </a><a href="#name-residual-trust-after-revoke" class="section-name selfRef">Residual Trust After Revoke</a>
+        </h3>
+<p id="section-18.9-1">
+          OpenID Federation 1.0 does not define a revocation protocol
+          (<span>[<a href="#OIDF.Federation" class="cite xref">OIDF.Federation</a>]</span>, Section 11.4). Setting
+          <code>status</code> to <code>suspended</code> or <code>revoked</code>,
+          or deleting a subordinate or Trust Mark grant, only stops
+          this node from publishing the corresponding artifact.
+          Relying parties continue to accept cached Entity Statements
+          and Trust Marks until those artifacts expire or the relying
+          party refreshes the Trust Chain. Operators MUST choose
+          <code>lifetime</code> values that match how quickly the
+          federation needs a withdrawal to take effect.
+          <code>DELETE</code> is not instant global revocation.<a href="#section-18.9-1" class="pilcrow">¶</a></p>
+</section>
+<div id="security-audit">
+<section id="section-18.10">
+        <h3 id="name-audit-and-non-repudiation">
+<a href="#section-18.10" class="section-number selfRef">18.10. </a><a href="#name-audit-and-non-repudiation" class="section-name selfRef">Audit and Non-Repudiation</a>
+        </h3>
+<p id="section-18.10-1">
+          Administration actions SHOULD be attributable to an operator
+          identity distinct from the node's Federation Entity
+          Identifier. Audit logs are the primary record of who changed
+          the trust fabric; Entity Statement <code>iat</code> values
+          alone are not sufficient.<a href="#section-18.10-1" class="pilcrow">¶</a></p>
+<p id="section-18.10-2">
+          This document does not define an audit-log resource. Query,
+          retention, and export to a SIEM or other archive are
+          deployment concerns, typically implemented by a control
+          plane rather than by the node.<a href="#section-18.10-2" class="pilcrow">¶</a></p>
+<p id="section-18.10-3">
+          A server SHOULD record at least the following for every
+          mutating request:<a href="#section-18.10-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-18.10-4.1">
+            time of the request (seconds since the epoch, or an
+            equivalent unambiguous timestamp);<a href="#section-18.10-4.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-18.10-4.2">authenticated actor;<a href="#section-18.10-4.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-18.10-4.3">
+            operation name from <a href="#catalog" class="auto internal xref">Appendix "Operation Catalog"</a> (for example
+            <code>subordinates.replace</code>);<a href="#section-18.10-4.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-18.10-4.4">
+            target identifier (<code>entity_id</code>,
+            <code>trust_mark_type</code>, or <code>kid</code>, as applicable);<a href="#section-18.10-4.4" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-18.10-4.5">
+            previous <code>etag</code> or a hash of the previous Admin
+            Document;<a href="#section-18.10-4.5" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-18.10-4.6">
+            outcome (HTTP status, and problem token on failure).<a href="#section-18.10-4.6" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-18.10-5">
+          Privileged read operations MAY be recorded. Servers MUST NOT
+          write private key material or access tokens into the audit
+          trail. Request and response bodies MAY be stored in redacted
+          form.<a href="#section-18.10-5" class="pilcrow">¶</a></p>
+<p id="section-18.10-6">
+          The Administration API MUST NOT provide a means to delete or
+          rewrite audit records. Retention period and archival policy
+          are local matters.<a href="#section-18.10-6" class="pilcrow">¶</a></p>
+<p id="section-18.10-7">
+          If a control plane proxies this API, the node still SHOULD
+          emit its own records. When it does not, the operator MUST
+          designate exactly one authoritative trail so that a change
+          cannot occur without a durable attribution.<a href="#section-18.10-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="privacy">
+<section id="section-19">
+      <h2 id="name-privacy-considerations">
+<a href="#section-19" class="section-number selfRef">19. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
+      </h2>
+<p id="section-19-1">
+        The Administration API handles identifiers and metadata that
+        often relate to organizations and, in audit logs, to
+        individual operators. This section follows the guidance of
+        <span>[<a href="#RFC6973" class="cite xref">RFC6973</a>]</span>.<a href="#section-19-1" class="pilcrow">¶</a></p>
+<p id="section-19-2">
+        Entity Identifiers, <code>organization_name</code>,
+        <code>logo_uri</code>, and similar metadata members are published
+        on the Protocol Plane once written. Operators MUST treat Admin
+        Document writes as publication. Contact addresses and other
+        optional metadata SHOULD be limited to what the federation
+        policy requires.<a href="#section-19-2" class="pilcrow">¶</a></p>
+<p id="section-19-3">
+        Trust Marks bind an accreditation statement to an Entity
+        Identifier. Issuing or revoking a mark is visible to any party
+        that can query the issuer's Trust Mark status endpoint.<a href="#section-19-3" class="pilcrow">¶</a></p>
+<p id="section-19-4">
+        Audit records contain operator identities distinct from the
+        node's Entity Identifier (<a href="#security-audit" class="auto internal xref">Section 18.10</a>).
+        Those records MUST be access-controlled independently of the
+        Protocol Plane and SHOULD NOT be written to the same log
+        streams that serve public federation endpoints. Retention of
+        operator identifiers is a local matter. Servers MUST NOT copy
+        operator identities into Entity Statements or Trust Marks.<a href="#section-19-4" class="pilcrow">¶</a></p>
+<p id="section-19-5">
+        Because the Administration API is confidential, responses MUST
+        NOT be cached by shared caches. Distinct Administration and
+        Protocol Plane origins (<a href="#deployment" class="auto internal xref">Section 17</a>) reduce
+        the risk that a browser or intermediary mixes the two.<a href="#section-19-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="iana">
+<section id="section-20">
+      <h2 id="name-iana-considerations">
+<a href="#section-20" class="section-number selfRef">20. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-20-1">
+        This document makes no Well-Known URI registration. The
+        Administration API is not discovered via
+        <code>/.well-known/openid-federation</code>.<a href="#section-20-1" class="pilcrow">¶</a></p>
+<p id="section-20-2">
+        IANA is requested to register the following value in the
+        "IETF URN Sub-namespace for Registered Protocol Parameter
+        Identifiers" registry established by
+        <span>[<a href="#RFC3553" class="cite xref">RFC3553</a>]</span>:<a href="#section-20-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-20-3.1">URI: <code>urn:ietf:params:oidfed:admin</code><a href="#section-20-3.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-20-3.2">Description: OpenID Federation Node Administration Protocol<a href="#section-20-3.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-20-3.3">Reference: this document<a href="#section-20-3.3" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-20-4">
+        Problem-type tokens in <a href="#errors" class="auto internal xref">Section 15</a> are relative
+        to <code>urn:ietf:params:oidfed:admin:problem</code>.<a href="#section-20-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-21">
+      <h2 id="name-normative-references">
+<a href="#section-21" class="section-number selfRef">21. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+      </h2>
+<dl class="references">
+<dt id="OIDF.Federation">[OIDF.Federation]</dt>
+      <dd>
+<span class="refAuthor">Hedberg, R., Ed.</span>, <span class="refAuthor">Jones, M.B.</span>, <span class="refAuthor">Solberg, A.Å.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">De Marco, G.</span>, and <span class="refAuthor">V. Dzhuvinov</span>, <span class="refTitle">"OpenID Federation 1.0"</span>, <span class="seriesInfo">OpenID Foundation Final</span>, <time datetime="2026-02-17" class="refDate">17 February 2026</time>, <span>&lt;<a href="https://openid.net/specs/openid-federation-1_0.html">https://openid.net/specs/openid-federation-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+      <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3553">[RFC3553]</dt>
+      <dd>
+<span class="refAuthor">Mealling, M.</span>, <span class="refAuthor">Masinter, L.</span>, <span class="refAuthor">Hardie, T.</span>, and <span class="refAuthor">G. Klyne</span>, <span class="refTitle">"An IETF URN Sub-namespace for Registered Protocol Parameters"</span>, <span class="seriesInfo">BCP 73</span>, <span class="seriesInfo">RFC 3553</span>, <span class="seriesInfo">DOI 10.17487/RFC3553</span>, <time datetime="2003-06" class="refDate">June 2003</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3553">https://www.rfc-editor.org/info/rfc3553</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3986">[RFC3986]</dt>
+      <dd>
+<span class="refAuthor">Berners-Lee, T.</span>, <span class="refAuthor">Fielding, R.</span>, and <span class="refAuthor">L. Masinter</span>, <span class="refTitle">"Uniform Resource Identifier (URI): Generic Syntax"</span>, <span class="seriesInfo">STD 66</span>, <span class="seriesInfo">RFC 3986</span>, <span class="seriesInfo">DOI 10.17487/RFC3986</span>, <time datetime="2005-01" class="refDate">January 2005</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3986">https://www.rfc-editor.org/info/rfc3986</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5789">[RFC5789]</dt>
+      <dd>
+<span class="refAuthor">Dusseault, L.</span> and <span class="refAuthor">J. Snell</span>, <span class="refTitle">"PATCH Method for HTTP"</span>, <span class="seriesInfo">RFC 5789</span>, <span class="seriesInfo">DOI 10.17487/RFC5789</span>, <time datetime="2010-03" class="refDate">March 2010</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5789">https://www.rfc-editor.org/info/rfc5789</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6749">[RFC6749]</dt>
+      <dd>
+<span class="refAuthor">Hardt, D., Ed.</span>, <span class="refTitle">"The OAuth 2.0 Authorization Framework"</span>, <span class="seriesInfo">RFC 6749</span>, <span class="seriesInfo">DOI 10.17487/RFC6749</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6749">https://www.rfc-editor.org/info/rfc6749</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6750">[RFC6750]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span> and <span class="refAuthor">D. Hardt</span>, <span class="refTitle">"The OAuth 2.0 Authorization Framework: Bearer Token Usage"</span>, <span class="seriesInfo">RFC 6750</span>, <span class="seriesInfo">DOI 10.17487/RFC6750</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6750">https://www.rfc-editor.org/info/rfc6750</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7396">[RFC7396]</dt>
+      <dd>
+<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">J. Snell</span>, <span class="refTitle">"JSON Merge Patch"</span>, <span class="seriesInfo">RFC 7396</span>, <span class="seriesInfo">DOI 10.17487/RFC7396</span>, <time datetime="2014-10" class="refDate">October 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7396">https://www.rfc-editor.org/info/rfc7396</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7515">[RFC7515]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Signature (JWS)"</span>, <span class="seriesInfo">RFC 7515</span>, <span class="seriesInfo">DOI 10.17487/RFC7515</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7515">https://www.rfc-editor.org/info/rfc7515</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7517">[RFC7517]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refTitle">"JSON Web Key (JWK)"</span>, <span class="seriesInfo">RFC 7517</span>, <span class="seriesInfo">DOI 10.17487/RFC7517</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7517">https://www.rfc-editor.org/info/rfc7517</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7519">[RFC7519]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Token (JWT)"</span>, <span class="seriesInfo">RFC 7519</span>, <span class="seriesInfo">DOI 10.17487/RFC7519</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7519">https://www.rfc-editor.org/info/rfc7519</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7638">[RFC7638]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span> and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Key (JWK) Thumbprint"</span>, <span class="seriesInfo">RFC 7638</span>, <span class="seriesInfo">DOI 10.17487/RFC7638</span>, <time datetime="2015-09" class="refDate">September 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7638">https://www.rfc-editor.org/info/rfc7638</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+      <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8259">[RFC8259]</dt>
+      <dd>
+<span class="refAuthor">Bray, T., Ed.</span>, <span class="refTitle">"The JavaScript Object Notation (JSON) Data Interchange Format"</span>, <span class="seriesInfo">STD 90</span>, <span class="seriesInfo">RFC 8259</span>, <span class="seriesInfo">DOI 10.17487/RFC8259</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8259">https://www.rfc-editor.org/info/rfc8259</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9110">[RFC9110]</dt>
+      <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Semantics"</span>, <span class="seriesInfo">STD 97</span>, <span class="seriesInfo">RFC 9110</span>, <span class="seriesInfo">DOI 10.17487/RFC9110</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9110">https://www.rfc-editor.org/info/rfc9110</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9457">[RFC9457]</dt>
+      <dd>
+<span class="refAuthor">Nottingham, M.</span>, <span class="refAuthor">Wilde, E.</span>, and <span class="refAuthor">S. Dalal</span>, <span class="refTitle">"Problem Details for HTTP APIs"</span>, <span class="seriesInfo">RFC 9457</span>, <span class="seriesInfo">DOI 10.17487/RFC9457</span>, <time datetime="2023-07" class="refDate">July 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9457">https://www.rfc-editor.org/info/rfc9457</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9525">[RFC9525]</dt>
+    <dd>
+<span class="refAuthor">Saint-Andre, P.</span> and <span class="refAuthor">R. Salz</span>, <span class="refTitle">"Service Identity in TLS"</span>, <span class="seriesInfo">RFC 9525</span>, <span class="seriesInfo">DOI 10.17487/RFC9525</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9525">https://www.rfc-editor.org/info/rfc9525</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-22">
+      <h2 id="name-informative-references">
+<a href="#section-22" class="section-number selfRef">22. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+      </h2>
+<dl class="references">
+<dt id="Gateway.Admin">[Gateway.Admin]</dt>
+      <dd>
+<span class="refAuthor">Federation Gateway</span>, <span class="refTitle">"Federation Gateway"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://github.com/alexarlord-boop/federation-gateway">https://github.com/alexarlord-boop/federation-gateway</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="GEANT.Admin">[GEANT.Admin]</dt>
+      <dd>
+<span class="refAuthor">GÉANT Trust and Identity Incubator</span>, <span class="refTitle">"Federation Admin API"</span>, <time datetime="2025-07" class="refDate">July 2025</time>, <span>&lt;<a href="https://gitlab.software.geant.org/TI_Incubator/federation-admin-api">https://gitlab.software.geant.org/TI_Incubator/federation-admin-api</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6973">[RFC6973]</dt>
+      <dd>
+<span class="refAuthor">Cooper, A.</span>, <span class="refAuthor">Tschofenig, H.</span>, <span class="refAuthor">Aboba, B.</span>, <span class="refAuthor">Peterson, J.</span>, <span class="refAuthor">Morris, J.</span>, <span class="refAuthor">Hansen, M.</span>, and <span class="refAuthor">R. Smith</span>, <span class="refTitle">"Privacy Considerations for Internet Protocols"</span>, <span class="seriesInfo">RFC 6973</span>, <span class="seriesInfo">DOI 10.17487/RFC6973</span>, <time datetime="2013-07" class="refDate">July 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6973">https://www.rfc-editor.org/info/rfc6973</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9421">[RFC9421]</dt>
+      <dd>
+<span class="refAuthor">Backman, A., Ed.</span>, <span class="refAuthor">Richer, J., Ed.</span>, and <span class="refAuthor">M. Sporny</span>, <span class="refTitle">"HTTP Message Signatures"</span>, <span class="seriesInfo">RFC 9421</span>, <span class="seriesInfo">DOI 10.17487/RFC9421</span>, <time datetime="2024-02" class="refDate">February 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9421">https://www.rfc-editor.org/info/rfc9421</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="Sphereon.Admin">[Sphereon.Admin]</dt>
+      <dd>
+<span class="refAuthor">Sphereon</span>, <span class="refTitle">"OpenID Federation Admin Server API"</span>, <time datetime="2025-04" class="refDate">April 2025</time>, <span>&lt;<a href="https://app.swaggerhub.com/apis/4Sure/OpenIDFederationAdminServer/0.20.0-d41">https://app.swaggerhub.com/apis/4Sure/OpenIDFederationAdminServer/0.20.0-d41</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SURF.OIDFed">[SURF.OIDFed]</dt>
+    <dd>
+<span class="refAuthor">SURF</span>, <span class="refTitle">"SURF OpenID Federation"</span>, <time datetime="2025" class="refDate">2025</time>, <span>&lt;<a href="https://github.com/SURF-OpenID-Federation">https://github.com/SURF-OpenID-Federation</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<div id="examples">
+<section id="appendix-A">
+      <h2 id="name-complete-message-examples">
+<a href="#name-complete-message-examples" class="section-name selfRef">Complete Message Examples</a>
+      </h2>
+<p id="appendix-A-1">
+        This appendix shows a Trust Anchor admitting an OpenID
+        Provider and issuing a Trust Mark. Host names and keys are
+        illustrative.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<section id="appendix-A.1">
+        <h3 id="name-register-a-subordinate">
+<a href="#name-register-a-subordinate" class="section-name selfRef">Register a subordinate</a>
+        </h3>
+<div class="lang-http-message sourcecode" id="appendix-A.1-1">
+<pre>
+POST /admin/v1/subordinates HTTP/1.1
+Host: ta.example.org
+Authorization: Bearer 6f3c...
+Content-Type: application/json
+
+{
+  "entity_id": "https://op.example.org",
+  "jwks": {
+    "keys": [{
+      "kty": "EC", "crv": "P-256", "kid": "op-fed-1",
+      "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+      "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+    }]
+  },
+  "metadata": {
+    "openid_provider": {
+      "organization_name": "Example University"
+    }
+  },
+  "constraints": {
+    "max_path_length": 0,
+    "allowed_entity_types": ["openid_provider"]
+  }
+}
+</pre><a href="#appendix-A.1-1" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.1-2">
+          The server live-verifies the subject's Entity Configuration
+          before publishing (<a href="#live-verify" class="auto internal xref">Section 9.8</a>). If the
+          subject were not yet online, the body would include
+          <code>"status": "pending"</code> and the Protocol Plane would
+          not change.<a href="#appendix-A.1-2" class="pilcrow">¶</a></p>
+</section>
+<section id="appendix-A.2">
+        <h3 id="name-tighten-policy-with-a-merge">
+<a href="#name-tighten-policy-with-a-merge" class="section-name selfRef">Tighten policy with a merge patch</a>
+        </h3>
+<div class="lang-http-message sourcecode" id="appendix-A.2-1">
+<pre>
+PATCH /admin/v1/subordinates/https%3A%2F%2Fop.example.org HTTP/1.1
+Host: ta.example.org
+Authorization: Bearer 6f3c...
+Content-Type: application/merge-patch+json
+If-Match: "s1"
+
+{
+  "metadata_policy": {
+    "openid_provider": {
+      "id_token_signing_alg_values_supported": {
+        "subset_of": ["ES256", "ES384"]
+      }
+    }
+  }
+}
+</pre><a href="#appendix-A.2-1" class="pilcrow">¶</a>
+</div>
+</section>
+</section>
+</div>
+<div id="catalog">
+<section id="appendix-B">
+      <h2 id="name-operation-catalog">
+<a href="#name-operation-catalog" class="section-name selfRef">Operation Catalog</a>
+      </h2>
+<p id="appendix-B-1">
+        The following operations are all of the protocol operations.
+        Feature subsets are expressed only by omitting keys from
+        <code>capabilities</code>. A Leaf implements the Node, Keys, and
+        Configuration operations (ten). A Trust Anchor that also
+        issues Trust Marks implements all twenty-eight. Paths in the
+        catalog are relative to <code>{base}</code>.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<span id="name-complete-operation-catalog"></span><div id="tab-catalog">
+<table class="center" id="table-4">
+        <caption>
+<a href="#table-4" class="selfRef">Table 4</a>:
+<a href="#name-complete-operation-catalog" class="selfRef">Complete operation catalog</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Method</th>
+            <th class="text-left" rowspan="1" colspan="1">Path</th>
+            <th class="text-left" rowspan="1" colspan="1">Operation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>node.read</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/keys</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>keys.list</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">POST</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/keys</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>keys.create</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/keys/{kid}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>keys.read</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">DELETE</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/keys/{kid}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>keys.delete</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">POST</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/keys/{kid}/rotate</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>keys.rotate</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/configuration</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>configuration.read</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PUT</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/configuration</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>configuration.replace</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PATCH</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/configuration</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>configuration.patch</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/configuration/statement</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>configuration.statement</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.list</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">POST</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.create</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates/{entity_id}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.read</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PUT</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates/{entity_id}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.replace</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PATCH</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates/{entity_id}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.patch</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">DELETE</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates/{entity_id}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.delete</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PUT</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates/{entity_id}/<br>status</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.status</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/subordinates/{entity_id}/<br>statement</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>subordinates.statement</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.list</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">POST</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.create</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.read</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PUT</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.replace</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">DELETE</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.delete</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}/subjects</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.subjects.list</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PUT</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}/subjects/<br>{entity_id}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.grant</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">DELETE</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}/subjects/<br>{entity_id}</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.revoke</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PUT</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}/subjects/<br>{entity_id}/status</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.status</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">GET</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>/trust-marks/{type}/subjects/<br>{entity_id}/token</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>trust_marks.token</code>
+</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+</section>
+</div>
+<div id="acks">
+<section id="appendix-C">
+      <h2 id="name-acknowledgements">
+<a href="#name-acknowledgements" class="section-name selfRef">Acknowledgements</a>
+      </h2>
+<p id="appendix-C-1">
+        This document draws operational experience from the Sphereon
+        OpenID Federation Admin Server, the GÉANT Trust and Identity
+        Incubator Federation Admin API, the Federation Gateway
+        project, and the SURF OpenID Federation control plane and node
+        implementations. The data model is that of OpenID Federation
+        1.0; any elegance in this API comes from not inventing another
+        one.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-D">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">H.M. Kodden (<span class="role">editor</span>)</span></div>
+<div dir="auto" class="left"><span class="org">SURF</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:harry.kodden@surf.nl" class="email">harry.kodden@surf.nl</a>
+</div>
+<div class="url">
+<span>URI:</span>
+<a href="https://orcid.org/0009-0009-0037-3046" class="url">https://orcid.org/0009-0009-0037-3046</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1040 @@
+openapi: 3.1.0
+info:
+  title: OpenID Federation Node Administration API
+  version: 0.0.0
+  description: |
+    Compact administration plane for a single OpenID Federation node.
+    Normative definition: draft-kodden-oidfed-admin-00.
+
+    This API writes the inputs from which the node signs and publishes
+    Entity Configurations, Subordinate Statements, and Trust Marks as
+    specified by OpenID Federation 1.0. A Subordinate Statement or
+    Trust Mark is not published until live verification of the subject
+    succeeds. Use status pending when the subject is not yet online.
+    It does not replace the public federation protocol.
+  license:
+    name: IETF Trust Legal Provisions
+    identifier: LicenseRef-IETF-TLP
+  contact:
+    name: draft-kodden-oidfed-admin
+externalDocs:
+  description: OpenID Federation 1.0
+  url: https://openid.net/specs/openid-federation-1_0.html
+servers:
+  - url: https://ta.example.org/admin/v1
+    description: Administration base of one node
+tags:
+  - name: Node
+  - name: Keys
+  - name: Configuration
+  - name: Subordinates
+  - name: Trust Marks
+security:
+  - oauth2: []
+  - bearer: []
+
+paths:
+  /:
+    get:
+      tags: [Node]
+      operationId: node.read
+      summary: Discover node identity, roles, and capabilities
+      responses:
+        "200":
+          description: Node document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NodeDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /keys:
+    get:
+      tags: [Keys]
+      operationId: keys.list
+      summary: List Federation Entity Keys
+      parameters:
+        - $ref: "#/components/parameters/StatusFilter"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Page of key documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Keys]
+      operationId: keys.create
+      summary: Generate or import a Federation Entity Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeyCreateRequest"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /keys/{kid}:
+    parameters:
+      - $ref: "#/components/parameters/Kid"
+    get:
+      tags: [Keys]
+      operationId: keys.read
+      summary: Read a Federation Entity Key
+      responses:
+        "200":
+          description: Key document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyDocument"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Keys]
+      operationId: keys.delete
+      summary: Revoke a Federation Entity Key and drop it from jwks
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Revoked
+        "409":
+          description: Would remove the last signing key
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /keys/{kid}/rotate:
+    parameters:
+      - $ref: "#/components/parameters/Kid"
+    post:
+      tags: [Keys]
+      operationId: keys.rotate
+      summary: Roll over a Federation Entity Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeyRotateRequest"
+      responses:
+        "201":
+          description: New key created; old key set to retiring
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /configuration:
+    get:
+      tags: [Configuration]
+      operationId: configuration.read
+      summary: Read the Entity Configuration admin document
+      responses:
+        "200":
+          description: Configuration document
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigurationDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      tags: [Configuration]
+      operationId: configuration.replace
+      summary: Replace the Entity Configuration admin document
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfigurationDocument"
+      responses:
+        "200":
+          description: Stored document
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigurationDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+    patch:
+      tags: [Configuration]
+      operationId: configuration.patch
+      summary: Merge-patch the Entity Configuration admin document
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Merged document
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigurationDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+
+  /configuration/statement:
+    get:
+      tags: [Configuration]
+      operationId: configuration.statement
+      summary: Published Entity Configuration JWT
+      responses:
+        "200":
+          description: Signed Entity Configuration
+          content:
+            application/entity-statement+jwt:
+              schema:
+                type: string
+                contentMediaType: application/entity-statement+jwt
+
+  /subordinates:
+    get:
+      tags: [Subordinates]
+      operationId: subordinates.list
+      summary: List Immediate Subordinates
+      parameters:
+        - $ref: "#/components/parameters/StatusFilter"
+        - $ref: "#/components/parameters/EntityTypeFilter"
+        - $ref: "#/components/parameters/Query"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: detail
+          in: query
+          schema:
+            type: string
+            enum: [summary, full]
+            default: summary
+      responses:
+        "200":
+          description: Page of subordinates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubordinatePage"
+        "404":
+          $ref: "#/components/responses/UnsupportedResource"
+    post:
+      tags: [Subordinates]
+      operationId: subordinates.create
+      summary: Register an Immediate Subordinate
+      parameters:
+        - $ref: "#/components/parameters/Verify"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubordinateDocument"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubordinateDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+
+  /subordinates/{entity_id}:
+    parameters:
+      - $ref: "#/components/parameters/EntityId"
+    get:
+      tags: [Subordinates]
+      operationId: subordinates.read
+      summary: Read a Subordinate admin document
+      responses:
+        "200":
+          description: Subordinate document
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubordinateDocument"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Subordinates]
+      operationId: subordinates.replace
+      summary: Replace a Subordinate admin document
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/Verify"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubordinateDocument"
+      responses:
+        "200":
+          description: Stored document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubordinateDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    patch:
+      tags: [Subordinates]
+      operationId: subordinates.patch
+      summary: Merge-patch a Subordinate admin document
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/Verify"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Merged document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubordinateDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    delete:
+      tags: [Subordinates]
+      operationId: subordinates.delete
+      summary: Revoke a subordinate and stop publishing its statement
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Revoked
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /subordinates/{entity_id}/status:
+    parameters:
+      - $ref: "#/components/parameters/EntityId"
+    put:
+      tags: [Subordinates]
+      operationId: subordinates.status
+      summary: Set subordinate publication status
+      parameters:
+        - $ref: "#/components/parameters/Verify"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusBody"
+      responses:
+        "200":
+          description: Updated document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubordinateDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+
+  /subordinates/{entity_id}/statement:
+    parameters:
+      - $ref: "#/components/parameters/EntityId"
+    get:
+      tags: [Subordinates]
+      operationId: subordinates.statement
+      summary: Published Subordinate Statement JWT
+      responses:
+        "200":
+          description: Signed Subordinate Statement
+          content:
+            application/entity-statement+jwt:
+              schema:
+                type: string
+        "404":
+          description: Unknown or not published
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /trust-marks:
+    get:
+      tags: [Trust Marks]
+      operationId: trust_marks.list
+      summary: List Trust Mark issuance types
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Page of issuance documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuancePage"
+        "404":
+          $ref: "#/components/responses/UnsupportedResource"
+    post:
+      tags: [Trust Marks]
+      operationId: trust_marks.create
+      summary: Create a Trust Mark issuance type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssuanceDocument"
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuanceDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /trust-marks/{type}:
+    parameters:
+      - $ref: "#/components/parameters/TrustMarkType"
+    get:
+      tags: [Trust Marks]
+      operationId: trust_marks.read
+      summary: Read a Trust Mark issuance type
+      responses:
+        "200":
+          description: Issuance document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuanceDocument"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Trust Marks]
+      operationId: trust_marks.replace
+      summary: Replace a Trust Mark issuance type
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssuanceDocument"
+      responses:
+        "200":
+          description: Stored document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuanceDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      tags: [Trust Marks]
+      operationId: trust_marks.delete
+      summary: Revoke a Trust Mark type and all of its grants
+      responses:
+        "204":
+          description: Revoked
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /trust-marks/{type}/subjects:
+    parameters:
+      - $ref: "#/components/parameters/TrustMarkType"
+    get:
+      tags: [Trust Marks]
+      operationId: trust_marks.subjects.list
+      summary: List subjects holding a Trust Mark type
+      parameters:
+        - $ref: "#/components/parameters/StatusFilter"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Page of grants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrantPage"
+
+  /trust-marks/{type}/subjects/{entity_id}:
+    parameters:
+      - $ref: "#/components/parameters/TrustMarkType"
+      - $ref: "#/components/parameters/EntityId"
+    put:
+      tags: [Trust Marks]
+      operationId: trust_marks.grant
+      summary: Grant or replace a Trust Mark for a subject
+      parameters:
+        - $ref: "#/components/parameters/Verify"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantWrite"
+      responses:
+        "200":
+          description: Updated grant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrantDocument"
+        "201":
+          description: Created grant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrantDocument"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    delete:
+      tags: [Trust Marks]
+      operationId: trust_marks.revoke
+      summary: Revoke a subject's Trust Mark
+      responses:
+        "204":
+          description: Revoked
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /trust-marks/{type}/subjects/{entity_id}/status:
+    parameters:
+      - $ref: "#/components/parameters/TrustMarkType"
+      - $ref: "#/components/parameters/EntityId"
+    put:
+      tags: [Trust Marks]
+      operationId: trust_marks.status
+      summary: Set Trust Mark grant status
+      parameters:
+        - $ref: "#/components/parameters/Verify"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusBody"
+      responses:
+        "200":
+          description: Updated grant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrantDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+
+  /trust-marks/{type}/subjects/{entity_id}/token:
+    parameters:
+      - $ref: "#/components/parameters/TrustMarkType"
+      - $ref: "#/components/parameters/EntityId"
+    get:
+      tags: [Trust Marks]
+      operationId: trust_marks.token
+      summary: Currently issued Trust Mark JWT
+      responses:
+        "200":
+          description: Signed Trust Mark
+          content:
+            application/trust-mark+jwt:
+              schema:
+                type: string
+        "404":
+          description: Unknown or not published
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.example.org/token
+          scopes: {}
+
+  parameters:
+    Kid:
+      name: kid
+      in: path
+      required: true
+      schema: { type: string }
+      description: Percent-encoded JWK kid
+    EntityId:
+      name: entity_id
+      in: path
+      required: true
+      schema: { type: string, format: uri }
+      description: Percent-encoded Entity Identifier
+    TrustMarkType:
+      name: type
+      in: path
+      required: true
+      schema: { type: string, format: uri }
+      description: Percent-encoded trust_mark_type
+    Verify:
+      name: verify
+      in: query
+      schema: { type: boolean, default: true }
+      description: >
+        Live-check the subject before publishing. Default true.
+        MUST be true or omitted when the resulting status is active.
+        verify=false is accepted only for pending, suspended, or
+        revoked writes.
+    StatusFilter:
+      name: status
+      in: query
+      schema:
+        type: string
+        enum: [pending, active, suspended, revoked, retiring]
+    EntityTypeFilter:
+      name: entity_type
+      in: query
+      schema: { type: string }
+    Query:
+      name: q
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1 }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    IfMatch:
+      name: If-Match
+      in: header
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: Malformed request or invalid federation claim
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Unknown identifier
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    UnsupportedResource:
+      description: Resource not implemented for this node role
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: Conflicting state
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PreconditionFailed:
+      description: If-Match did not match
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unprocessable:
+      description: Live verification failed or subject unreachable
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    NodeDocument:
+      type: object
+      required: [entity_id, roles, base, capabilities]
+      properties:
+        entity_id:
+          type: string
+          format: uri
+        roles:
+          type: array
+          items:
+            type: string
+            enum: [trust_anchor, intermediate, leaf, trust_mark_issuer, resolver]
+        base:
+          type: string
+        spec:
+          type: string
+        signing_kid:
+          type: string
+          description: kid of the key currently used to sign protocol artifacts
+        implementation:
+          type: object
+          properties:
+            name: { type: string }
+            version: { type: string }
+        capabilities:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+
+    KeyDocument:
+      type: object
+      required: [kid, status, public_jwk]
+      properties:
+        kid: { type: string }
+        status:
+          type: string
+          enum: [active, retiring, revoked]
+        signing:
+          type: boolean
+          description: True on the single key used to sign new artifacts
+        alg: { type: string }
+        kty: { type: string }
+        public_jwk:
+          type: object
+          additionalProperties: true
+        created_at: { type: integer }
+        not_after:
+          type: integer
+          description: Expiration in seconds since the epoch; omitted if the key does not expire
+
+    KeyPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyDocument"
+        next:
+          type: string
+          description: Opaque cursor for the next page; omitted when no further page exists
+
+    KeyCreateRequest:
+      type: object
+      properties:
+        generate:
+          type: object
+          additionalProperties: true
+        import:
+          type: object
+          additionalProperties: true
+      description: Exactly one of generate or import
+
+    KeyRotateRequest:
+      allOf:
+        - $ref: "#/components/schemas/KeyCreateRequest"
+        - type: object
+          properties:
+            switch_after:
+              type: integer
+              minimum: 0
+              description: Seconds before the server starts signing with the new key
+
+    ConfigurationDocument:
+      type: object
+      properties:
+        entity_id:
+          type: string
+          format: uri
+        lifetime:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: integer
+        etag:
+          type: string
+        authority_hints:
+          type: array
+          items: { type: string, format: uri }
+        trust_anchor_hints:
+          type: array
+          items: { type: string, format: uri }
+        metadata:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: true
+          description: Entity Type Identifier to metadata object, per OIDFed Section 5
+        trust_marks:
+          type: array
+          items:
+            type: object
+            required: [trust_mark_type, trust_mark]
+            properties:
+              trust_mark_type: { type: string, format: uri }
+              trust_mark: { type: string }
+        trust_mark_issuers:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string, format: uri }
+        trust_mark_owners:
+          type: object
+          additionalProperties:
+            type: object
+            required: [sub, jwks]
+            properties:
+              sub: { type: string, format: uri }
+              jwks: { type: object }
+        crit:
+          type: array
+          items: { type: string }
+
+    SubordinateDocument:
+      type: object
+      required: [entity_id]
+      properties:
+        entity_id:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [pending, active, suspended, revoked]
+          default: active
+        lifetime:
+          type: integer
+          minimum: 1
+        updated_at: { type: integer }
+        etag: { type: string }
+        jwks:
+          type: object
+          required: [keys]
+          properties:
+            keys:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+        metadata:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: true
+        metadata_policy:
+          type: object
+          additionalProperties: true
+          description: Per OIDFed Section 6.1
+        metadata_policy_crit:
+          type: array
+          items: { type: string }
+        constraints:
+          type: object
+          properties:
+            max_path_length:
+              type: integer
+              minimum: 0
+            naming_constraints:
+              type: object
+              properties:
+                permitted:
+                  type: array
+                  items: { type: string }
+                excluded:
+                  type: array
+                  items: { type: string }
+            allowed_entity_types:
+              type: array
+              items: { type: string }
+          additionalProperties: true
+        verify:
+          type: boolean
+          default: true
+
+    SubordinatePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubordinateDocument"
+        next:
+          type: string
+          description: Opaque cursor for the next page; omitted when no further page exists
+
+    IssuanceDocument:
+      type: object
+      required: [trust_mark_type]
+      properties:
+        trust_mark_type:
+          type: string
+          format: uri
+        lifetime:
+          type: integer
+          minimum: 1
+        logo_uri:
+          type: string
+          format: uri
+        ref:
+          type: string
+          format: uri
+        delegation:
+          type: string
+          description: Trust Mark Delegation JWT; omitted when there is no delegation
+        updated_at: { type: integer }
+        etag: { type: string }
+
+    IssuancePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssuanceDocument"
+        next:
+          type: string
+          description: Opaque cursor for the next page; omitted when no further page exists
+
+    GrantDocument:
+      type: object
+      required: [entity_id, trust_mark_type, status]
+      properties:
+        entity_id:
+          type: string
+          format: uri
+        trust_mark_type:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [pending, active, suspended, revoked]
+        iat: { type: integer }
+        exp: { type: integer }
+        updated_at: { type: integer }
+
+    GrantWrite:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, active, suspended, revoked]
+          default: active
+        lifetime:
+          type: integer
+          minimum: 1
+        verify:
+          type: boolean
+          default: true
+
+    GrantPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrantDocument"
+        next:
+          type: string
+          description: Opaque cursor for the next page; omitted when no further page exists
+
+    StatusBody:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, active, suspended, revoked]
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        pointer: { type: string }
+      additionalProperties: true
